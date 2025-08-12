@@ -1,8 +1,8 @@
 # Are the Bank of Korea's Inflation Forecasts Biased toward the Target?
-Seong and Lee (2024) - "Are the Bank of Korea's Inflation Forecasts Biased toward the Target?"
+Seong and Lee (2025) - "Are the Bank of Korea's Inflation Forecasts Biased toward the Target?"
 
 #### How to access to the replication code and data?
-You can either download [LeeSeong2024_replication.zip] or clone this repo to your local environment.
+You can either download [SeongLee2025_replication.zip] or clone this repo to your local environment.
 
 #### Real-time Forecasts and Bias Corrections
 [[Link]](https://bok-inflation-forecast.streamlit.app/)
