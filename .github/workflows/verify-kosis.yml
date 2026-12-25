@@ -38,35 +38,34 @@ jobs:
               raise SystemExit("CPI_CHECK secret unavailable")
           print("CPI_CHECK secret configured", flush=True)
           import requests, re
-          from bok_forecast.kosis import KOSIS_URL
-          def check(table, item, region, start, end):
-              params = dict(method='getList', apiKey=key, orgId='101', tblId=table,
-                            itmId=item, objL1=region, prdSe='M', startPrdDe=start, endPrdDe=end,
-                            format='json', jsonVD='Y')
+          def query(endpoint, **kwargs):
               try:
-                  res = requests.get(KOSIS_URL, params=params, timeout=(12,80), allow_redirects=False)
-                  data = res.json()
-              except requests.exceptions.JSONDecodeError:
-                  print("CPI_DIAG non_json_http=%s" % res.status_code)
-                  return
+                  r = requests.get("https://kosis.kr/openapi/"+endpoint,params=dict(apiKey=key,method="getList",format="json",jsonVD="Y",**kwargs),allow_redirects=False,timeout=(12,55))
+                  result=r.json()
               except Exception as exc:
                   print("CPI_DIAG request_failed="+type(exc).__name__)
-                  return
-              code = str(data.get("err","")) if isinstance(data,dict) else ""
-              if not re.fullmatch(r"[0-9]{1,6}", code):
-                  code = "nonumeric"
-              print("CPI_DIAG http=%s code=%s rows=%d" % (res.status_code,code,len(data) if isinstance(data,list) else 0))
-              if isinstance(data,dict):
-                  msg=str(data.get("errMsg",""))
-                  for token, tag in [("인증","auth"),("Key","key"),("키","key"),("ID","id"),("형식","format"),("자료","data"),("항목","item"),("요청","request"),("분류","object"),("없","absent"),("기간","period"),("호출","call"),("통계표","table"),("이용","service"),("URL","url"),("파라미터","params")]:
-                      if token in msg: print("CPI_DIAG category="+tag)
-              elif isinstance(data,list):
-                  valid=[row for row in data if row.get('C1_NM')=='전국']
-                  print("CPI_DIAG national_rows=%d" % len(valid))
-                  if valid and re.fullmatch(r'[A-Z0-9]{1,8}', str(valid[0].get('C1'))):
-                      print("CPI_DIAG region="+valid[0]['C1'])
-              return code
-          code=check('DT_1J22003','T','ALL','202301',pd.Timestamp.now(tz="Asia/Seoul").strftime("%Y%m"))
-          if code in ("20","21","30","50"):
-              check("DT_1J22003","ALL","ALL","202506","202506")
+                  return []
+              if not isinstance(result,list):
+                  err=str(result.get("err",""))
+                  if err.isdigit(): print("CPI_DIAG code="+err)
+                  return []
+              return result
+          def safe(s):
+              return re.sub(r'[^A-Za-z0-9가-힣_ .(),=＝년%/·-]','',str(s))[:84]
+          results=query("statisticsSearch.do",searchNm="소비자물가지수",orgId="101",startCount=1,resultCount=40,sort="RANK")
+          print("CPI_DIAG results=%d" % len(results))
+          seen=set()
+          for row in results:
+              tid=safe(row.get("TBL_ID",""))
+              name=safe(row.get("TBL_NM",""))
+              if tid in seen or not re.fullmatch('DT_[A-Za-z0-9_]{2,28}',tid) or "소비자물가" not in name: continue
+              seen.add(tid)
+              print("CPI_TABLE",tid,name,safe(row.get("PRD_END","")))
+              if len(seen)>14: break
+              if "소비자물가지수" in name and len(seen)<=4:
+                  sample=query("Param/statisticsParameterData.do",orgId="101",tblId=tid,itmId="ALL",objL1="ALL",prdSe="M",newEstPrdCnt=1)
+                  if sample:
+                      national=[s for s in sample if s.get("C1_NM")=="전국"]
+                      for s in (national or sample)[:2]:
+                          print("CPI_ITEM",tid,*[safe(s.get(f,"")) for f in ("PRD_DE","ITM_ID","ITM_NM","C1","C1_NM","C2","C2_NM","UNIT_NM","DT")])
           PY
