@@ -87,7 +87,7 @@ jobs:
               echo "publish=true" >> "$GITHUB_OUTPUT"
             fi
           fi
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         if: steps.plan.outputs.changed == 'true' || github.event_name == 'push'
         with:
           node-version-file: .node-version
