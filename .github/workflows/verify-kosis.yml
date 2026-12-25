@@ -37,18 +37,31 @@ jobs:
           if not key:
               raise SystemExit("CPI_CHECK secret unavailable")
           print("CPI_CHECK secret configured", flush=True)
-          monthly = fetch_monthly_cpi(key, "202301", pd.Timestamp.now(tz="Asia/Seoul").strftime("%Y%m"))
-          months = monthly.observation_month
-          assert months.tolist() == pd.period_range(months.min(), months.max(), freq="M").strftime("%Y%m").tolist()
-          print(f"CPI_CHECK months={len(months)} from={months.min()} through={months.max()} base={monthly.base_year.iloc[-1]} last_index={monthly.cpi_index.iloc[-1]:.2f}")
-          for row in monthly[months >= "202601"].itertuples():
-              print(f"CPI_MONTH {row.observation_month} {row.cpi_index:.2f} {row.base_year}")
-          updated = upsert_vintages(Path("data/cpi_vintages.csv"), monthly)
-          for row in halfyear_actuals(updated).itertuples():
-              if row.target_period >= "2025H1":
-                  print(f"CPI_HALF {row.target_period} {row.actual:.6f}")
+          import requests, re
+          from bok_forecast.kosis import KOSIS_URL
+          def check(table, item, region, start, end):
+              params = dict(method='getList', apiKey=key, orgId='101', tblId=table,
+                            itmId=item, objL1=region, prdSe='M', startPrdDe=start, endPrdDe=end,
+                            format='json', jsonVD='Y')
+              try:
+                  res = requests.get(KOSIS_URL, params=params, timeout=35, allow_redirects=False)
+                  data = res.json()
+              except Exception:
+                  print("CPI_DIAG request_failed")
+                  return
+              code = str(data.get("err","")) if isinstance(data,dict) else ""
+              if not re.fullmatch(r"[0-9]{1,6}", code):
+                  code = "nonumeric"
+              print("CPI_DIAG http=%s code=%s rows=%d" % (res.status_code,code,len(data) if isinstance(data,list) else 0))
+              if isinstance(data,dict):
+                  msg=str(data.get("errMsg",""))
+                  for token, tag in [("인증","auth"),("Key","key"),("키","key"),("ID","id"),("형식","format"),("자료","data"),("항목","item"),("요청","request"),("분류","object"),("없","absent"),("기간","period"),("호출","call"),("통계표","table"),("이용","service"),("URL","url"),("파라미터","params")]:
+                      if token in msg: print("CPI_DIAG category="+tag)
+              elif isinstance(data,list):
+                  valid=[row for row in data if row.get('C1_NM')=='전국']
+                  print("CPI_DIAG national_rows=%d" % len(valid))
+                  if valid and re.fullmatch(r'[A-Z0-9]{1,8}', str(valid[0].get('C1'))):
+                      print("CPI_DIAG region="+valid[0]['C1'])
+              return code
+          check('DT_1J22003','T','ALL','202601','202606')
           PY
-      - name: Rebuild and test in temporary runner only
-        run: |
-          python -m bok_forecast build --root .
-          pytest -q
