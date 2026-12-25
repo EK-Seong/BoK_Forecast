@@ -9,6 +9,10 @@ permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: update-kosis
+  cancel-in-progress: false
+
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -23,8 +27,9 @@ jobs:
             echo "::notice::Set the KOSIS_API_KEY repository secret to enable CPI updates."
             exit 0
           fi
-          count=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --search 'KOSIS CPI vintage update in:title' --json number --jq length)
+          count=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 100 --json files --jq '[.[] | select(any(.files[]; .path == "data/cpi_vintages.csv"))] | length')
           if [ "$count" -eq 0 ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; fi
+          if [ "$count" -gt 0 ]; then echo "::notice::Pending CPI review; skipping conflicting update."; fi
       - uses: actions/checkout@v6
         if: steps.config.outputs.ready == 'true'
         with:
@@ -35,13 +40,17 @@ jobs:
           python-version-file: .python-version
           cache: pip
           cache-dependency-path: pyproject.toml
+      - name: Install pipeline
+        if: steps.config.outputs.ready == 'true'
+        run: pip install ".[dev]"
       - name: Fetch and validate total-index observations
         if: steps.config.outputs.ready == 'true'
         env:
           KOSIS_API_KEY: ${{ secrets.KOSIS_API_KEY }}
+        run: python -m bok_forecast update-kosis --root . --start 202301
+      - name: Rebuild and test proposed data
+        if: steps.config.outputs.ready == 'true'
         run: |
-          pip install ".[dev]"
-          python -m bok_forecast update-kosis --root . --start 202301
           python -m bok_forecast build --root .
           pytest -q
       - name: Open a CPI vintage review PR

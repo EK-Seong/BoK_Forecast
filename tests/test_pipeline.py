@@ -2,6 +2,19 @@ import pandas as pd
 
 from bok_forecast.migrate import merge_manual_backfill, migrate_legacy_workbook
 from bok_forecast.models import compute_corrections
+from bok_forecast.pipeline import corrections_by_basis
+
+
+def test_rebase_cannot_rewrite_old_forecasts(root):
+    forecasts, historical, _ = _frames(root)
+    forecasts = forecasts[forecasts.release_id <= "202605"]
+    revised = historical.copy()
+    revised.loc[revised.target_period >= "2024H1", "actual_latest"] = 12.0
+    monthly = pd.DataFrame([dict(observation_month="202601", first_value=118.03,
+                                 first_base_year="2020", base_year="2025")])
+    expected = compute_corrections(forecasts, historical)
+    actual = corrections_by_basis(forecasts, revised, historical, monthly)
+    pd.testing.assert_frame_equal(expected, actual)
 
 
 def _frames(root):

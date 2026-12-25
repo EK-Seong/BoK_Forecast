@@ -7,7 +7,7 @@ import re
 import xml.etree.ElementTree as ET
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse, parse_qs
 
 import pdfplumber
 import requests
@@ -83,6 +83,27 @@ def release_id_from_title(title: str) -> str:
     return f"{match.group('year')}{int(match.group('month')):02d}"
 
 
+def new_summary_pages(items: list[dict[str, str]], known: set[str]) -> list[tuple[str, str]]:
+    """One official summary per missing release. Never substitute a full report."""
+    pending: dict[str, tuple[str, str]] = {}
+    for item in items:
+        url = urlparse(item["page_url"])
+        if url.scheme != "https" or url.hostname != "www.bok.or.kr":
+            continue
+        if url.path != "/portal/bbs/B0000502/view.do":
+            continue
+        if not re.fullmatch(r"경제전망\s*\(\s*20\d\d\s*[년.]\s*\d{1,2}\s*월?\s*\)", item["title"]):
+            continue
+        release = release_id_from_title(item["title"])
+        if release in known or release < "202408" or release[4:] not in {"02", "05", "08", "11"}:
+            continue
+        post = parse_qs(url.query).get("nttId", [""])[0]
+        if not post.isdigit() or (release in pending and pending[release][0] != post):
+            raise ExtractionError(f"Missing or ambiguous BOK post for {release}")
+        pending[release] = post, item["page_url"]
+    return [(release, pending[release][1]) for release in sorted(pending)]
+
+
 def discover_pdf(page_url: str) -> str:
     response = _session().get(page_url, timeout=30)
     response.raise_for_status()
@@ -91,7 +112,7 @@ def discover_pdf(page_url: str) -> str:
     for anchor in soup.find_all("a", href=True):
         href = urljoin(page_url, str(anchor["href"]))
         text = " ".join(anchor.get_text(" ", strip=True).split())
-        if ".pdf" not in href.lower():
+        if urlparse(href).hostname != "www.bok.or.kr" or not href.startswith("https://") or ".pdf" not in href.lower():
             continue
         score = 3 if "filesrc" in href.lower() else 0
         score += 2 if "보도자료" in text or "경제전망" in text else 0
@@ -134,6 +155,15 @@ def parse_summary_text(text: str, release_id: str, page_number: int) -> tuple[Ex
     values = _line_numbers(row)
     if any(value < -5 or value > 15 for value in values):
         raise ExtractionError(f"CPI value outside validation range: {values}")
+    # The 2026 summer and autumn summary tables contain the previous
+    # annual rate, two half-year/annual groups, and optionally a third year.
+    if release_id >= "202608":
+        if len(values) not in {7, 8}:
+            raise ExtractionError("Unexpected number of cells in the CPI row")
+        if month != 2:
+            for i in (1, 4):
+                if abs((values[i] + values[i + 1]) / 2 - values[i + 2]) > 0.151:
+                    raise ExtractionError("Annual and half-year CPI values disagree")
 
     if month == 2:
         selected = [(f"{year}H1", values[-4]), (f"{year}H2", values[-3])]

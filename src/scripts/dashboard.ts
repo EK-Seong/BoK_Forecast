@@ -10,7 +10,7 @@ const section = root.dataset.section || "home";
 const base = root.dataset.base || "/";
 const resource = (path: string) => `${base}${path}?v=${root.dataset.version}`;
 const ko = lang === "ko";
-const colors = { bok: "#a8b5bd", ar1: "#ff735d", me: "#2fc7c2", sd_ar1: "#f3bd4d", sd_me: "#9c8ce8" };
+const colors = { bok: "#bc5819", ar1: "#1b55df", me: "#00816f", sd_ar1: "#812c88", sd_me: "#8f4624" };
 const names: Record<string, string> = { bok: "BOK", ar1: "AR(1)", me: "ME", sd_ar1: "SD-AR(1)", sd_me: "SD-ME" };
 
 const one = <T extends Element>(selector: string) => root.querySelector<T>(selector);
@@ -20,12 +20,12 @@ const releaseLabel = (id: string) => `${id.slice(0, 4)}.${id.slice(4)}`;
 const cell = (value: any) => { const node = document.createElement("td"); node.textContent = String(value ?? "—"); return node; };
 const option = (value: string, label = value) => { const node = document.createElement("option"); node.value = value; node.textContent = label; return node; };
 const unique = (rows: Row[], key: string) => [...new Set(rows.map((row) => String(row[key])))];
-const plotConfig = { responsive: true, displaylogo: false, scrollZoom: true, modeBarButtonsToRemove: ["lasso2d", "select2d"] };
+const plotConfig = { responsive: true, displaylogo: false, scrollZoom: false, modeBarButtonsToRemove: ["lasso2d", "select2d"] };
 const plotLayout = (yTitle: string) => ({
   autosize: true, margin: { l: 58, r: 24, t: 26, b: 62 }, paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
-  font: { family: "Inter, Pretendard, system-ui, sans-serif", color: "#d8e2e8", size: 12 },
+  font: { family: "Inter, Pretendard, system-ui, sans-serif", color: "#465975", size: 13 },
   xaxis: { gridcolor: "rgba(168,181,189,.12)", linecolor: "rgba(168,181,189,.3)", tickangle: -28, automargin: true },
-  yaxis: { title: yTitle, gridcolor: "rgba(168,181,189,.14)", zerolinecolor: "rgba(168,181,189,.4)", automargin: true },
+  yaxis: { title: { text: yTitle }, gridcolor: "rgba(168,181,189,.14)", zerolinecolor: "rgba(168,181,189,.4)", automargin: true },
   legend: { orientation: "h", y: 1.14, x: 0 }, hovermode: "x unified",
 });
 
@@ -47,49 +47,105 @@ function setDownloads() {
 }
 
 function renderHome(data: SiteData) {
-  const releaseId = unique(data.forecasts, "release_id").sort().at(-1) || "";
-  const forecasts = data.forecasts.filter((row) => String(row.release_id) === releaseId).sort((a, b) => a.period_order - b.period_order);
-  const corrections = data.corrections.filter((row) => String(row.release_id) === releaseId);
-  const release = data.releases.find((row) => String(row.release_id) === releaseId);
-  const generated = one<HTMLElement>("[data-generated]");
-  if (generated) generated.textContent = `${ko ? "빌드" : "Built"} ${new Date(data.generated_at).toLocaleString(lang === "ko" ? "ko-KR" : "en-US", { dateStyle: "medium", timeStyle: "short" })} · ${data.build_hash}`;
-  const status = one<HTMLElement>("[data-latest-status]");
-  const checked = release?.extraction_status === "pdf_checked" || release?.extraction_status === "manual_verified";
-  const review = checked ? (ko ? "PDF 대조" : "PDF checked") : (ko ? "검토 대기" : "Pending review");
-  const lastActual = unique(data.actuals.filter(row => row.actual_latest != null), "target_period").sort().at(-1);
-  if (status) status.textContent = ko ? `수록 전망 ${releaseLabel(releaseId)} · 확정 실적 ${lastActual ?? "—"}까지` : `Outlook through ${releaseLabel(releaseId)} · Actuals through ${lastActual ?? "—"}`;
-  const source = one<HTMLAnchorElement>("[data-source-link]");
-  if (source && release) { source.href = release.page_url; source.target = "_blank"; source.rel = "noreferrer"; }
-  const target = forecasts[0]?.target_period || "—";
-  const ar1 = corrections.find((row) => row.target_period === target && row.method === "ar1");
-  const metrics = one<HTMLElement>("[data-latest-metrics]");
-  if (metrics) metrics.innerHTML = [
-    metric(ko ? "수록된 최신 전망" : "Latest in dataset", releaseLabel(releaseId), `${forecasts.length} ${ko ? "개 반기 전망" : "half-year forecasts"}`),
-    metric(ko ? "대표 보정" : "Default correction", ar1 ? `${fmt(ar1.corrected_forecast)}%` : "—", `AR(1) · ${target}`, "accent"),
-    metric(ko ? "공식 보정 범위" : "Correction scope", "h 0–3", ko ? "논문 평가 범위" : "paper-evaluated horizons"),
-    metric(ko ? "검토 상태" : "Review", review, release?.pdf_sha256 ? `SHA ${String(release.pdf_sha256).slice(0, 10)}…` : "legacy source", checked ? "good" : ""),
-  ].join("");
-  const tbody = one<HTMLTableSectionElement>("[data-latest-table]");
-  forecasts.forEach((forecast) => {
-    const row = document.createElement("tr");
-    row.append(cell(forecast.target_period), cell(`h=${forecast.horizon_quarters}`), cell(fmt(forecast.bok_forecast)));
-    ["ar1", "me", "sd_ar1", "sd_me"].forEach((method) => {
-      const corrected = corrections.find((item) => item.target_period === forecast.target_period && item.method === method);
-      const node = cell(corrected ? fmt(corrected.corrected_forecast) : "—");
-      if (corrected?.adjustment > 0) node.className = "up";
-      if (corrected?.adjustment < 0) node.className = "down";
-      row.append(node);
+  const issue = one<HTMLSelectElement>("[data-issue]")!;
+  const target = one<HTMLSelectElement>("[data-target]")!;
+  const methods = all<HTMLButtonElement>("[data-model]");
+  const ranges = all<HTMLButtonElement>("[data-years]");
+  const chart = one<HTMLElement>('[data-chart="latest"]')!;
+  const tbody = one<HTMLTableSectionElement>("[data-latest-table]")!;
+  const label = (p: string) => ko ? p.slice(0,4)+"년 "+(p.endsWith("1") ? "상반기" : "하반기") : p.slice(0,4)+" "+p.slice(4);
+  const set = (key: string, str: string) => { one<HTMLElement>("[data-"+key+"]")!.textContent = str; };
+  const percent = (v: any) => v == null ? "—" : fmt(v)+"%";
+  let model = "ar1", years = 5;
+  let forecasts: Row[] = [], corrections: Row[] = [];
+  const correction = (p: string, m = model) => corrections.find(r=>r.target_period===p && r.method===m);
+  addSelect("[data-issue]",unique(data.forecasts,"release_id").sort().reverse(), id=>ko ? id.slice(0,4)+"년 "+Number(id.slice(4))+"월" : releaseLabel(id));
+
+  function draw() {
+    const first = forecasts[0].target_period;
+    const history = data.actuals.filter(r=>r.target_period<first && r.actual_latest!=null).slice(-years*2);
+    const points = history.concat(forecasts);
+    const x = points.map((_,i)=>i);
+    const cut = history.length;
+    const ticks = points.map(r=>r.target_period.slice(2,4)+" "+r.target_period.slice(4));
+    const mobile = chart.clientWidth < 480;
+    const labels = points.map(r=>label(r.target_period));
+    const tail = history.length ? [history[history.length-1].actual_latest] : [];
+    const start = cut-tail.length;
+    const line = (name:string, from:number, values:any[], color:string, dash:string, symbol:string) => ({
+      x: x.slice(from,from+values.length), y: values, name, mode:"lines+markers",
+      customdata:labels.slice(from,from+values.length),
+      hovertemplate: "%{customdata}<br>"+name+"  <b>%{y:.1f}%</b><extra></extra>",
+      line:{color,dash,width:dash==="solid"?3:2.5},
+      marker:{symbol,size:values.map((_,i)=>from+i<cut ? (from===0 ? 5 : 0) : 9), color, line:{color:"#fff",width:1}},
     });
-    tbody?.append(row);
-  });
-  const chart = one<HTMLElement>('[data-chart="latest"]');
-  if (chart) {
-    chart.setAttribute("role", "img");
-    chart.setAttribute("aria-label", ko ? "최신 한국은행 및 보정 전망 비교 그래프" : "Chart comparing latest BOK and corrected forecasts");
-    const traces: any[] = [{ x: forecasts.map((r) => r.target_period), y: forecasts.map((r) => r.bok_forecast), name: "BOK", mode: "lines+markers", line: { color: colors.bok, width: 3, dash: "dot" } }];
-    ["ar1", "me", "sd_ar1", "sd_me"].forEach((method) => traces.push({ x: forecasts.map((r) => r.target_period), y: forecasts.map((r) => corrections.find((c) => c.target_period === r.target_period && c.method === method)?.corrected_forecast ?? null), connectgaps: false, name: names[method], mode: "lines+markers", line: { color: colors[method as keyof typeof colors], width: method === "ar1" ? 4 : 2 }, marker: { size: method === "ar1" ? 9 : 7 } }));
-    Plotly.newPlot(chart, traces, plotLayout(ko ? "전년동기대비, %" : "year-on-year, %"), plotConfig);
+    const traces = [
+      line(ko?"실적":"Actual",0,history.map(r=>r.actual_latest),"#233759","solid","circle"),
+      line(ko?"한국은행":"BOK",start,[...tail,...forecasts.map(r=>r.bok_forecast)],"#D36A20","dash","diamond"),
+      line(names[model],start,[...tail,...forecasts.map(r=>correction(r.target_period)?.corrected_forecast??null)],"#1B55DF","solid","circle"),
+    ];
+    const show=x.filter(i=>i===cut || i===x.length-1 || (i<cut-1 && i%Math.max(1,Math.ceil(cut/(mobile?3:6)))===0));
+    const layout = {
+      ...plotLayout(""),showlegend:false,hovermode:"closest",margin:{l:38,r:18,t:14,b:38},
+      xaxis:{tickmode:"array",tickvals:show,ticktext:show.map(i=>ticks[i]),range:[-0.18,points.length-0.72],tickangle:0,showgrid:false,zeroline:false,tickfont:{size:mobile?11:13},fixedrange:false},
+      yaxis:{gridcolor:"#e3e9f1",tickformat:".1f",zerolinecolor:"#bac7d7",nticks:6,fixedrange:true,rangemode:"tozero"},
+      shapes:[{type:"rect",xref:"x",yref:"paper",x0:cut-.5,x1:points.length,y0:0,y1:1,fillcolor:"#edf3ff",line:{width:0},layer:"below"}],
+      annotations:[{x:cut-.5+(forecasts.length-.25)/2,xref:"x",y:.99,yref:"paper",text:ko?"전망":"Forecast",font:{size:12,color:"#355da9"},showarrow:false}],
+    };
+    Plotly.react(chart,traces,layout,{...plotConfig,displayModeBar:false,scrollZoom:false});
   }
+
+  function render() {
+    const focus = forecasts.find(r=>r.target_period===target.value) ?? forecasts[0];
+    const estimate = correction(focus.target_period);
+    const diff = estimate?.adjustment;
+    set("focus",percent(estimate?.corrected_forecast));
+    set("diff",diff == null ? (ko?"보정치 없음":"Unavailable") : (diff>0?"+":"")+fmt(diff)+(ko?"%p":" pp"));
+    set("original",percent(focus.bok_forecast));
+    set("horizon","h = "+focus.horizon_quarters);
+    set("series",names[model]);
+    methods.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.model===model)));
+    all<HTMLElement>("[data-col]").forEach(th=>th.classList.toggle("chosen",th.dataset.col===model));
+    tbody.replaceChildren();
+    for (const f of forecasts) {
+      const tr = document.createElement("tr");
+      tr.append(cell(label(f.target_period)),cell("h="+f.horizon_quarters),cell(fmt(f.bok_forecast)));
+      for(const m of ["ar1","me","sd_ar1","sd_me"]) {
+        const td = cell(fmt(correction(f.target_period,m)?.corrected_forecast));
+        if(m===model) td.className="chosen";
+        tr.append(td);
+      }
+      tbody.append(tr);
+    }
+    draw();
+  }
+
+  function selectIssue(){
+    forecasts=data.forecasts.filter(r=>String(r.release_id)===issue.value).sort((a,b)=>a.period_order-b.period_order);
+    corrections=data.corrections.filter(r=>String(r.release_id)===issue.value);
+    const release=data.releases.find(r=>String(r.release_id)===issue.value);
+    const source=one<HTMLAnchorElement>("[data-source-link]")!;
+    source.hidden=!release?.page_url;
+    if(release?.page_url) source.href=release.page_url;
+    const checked=["manual_verified","pdf_checked"].includes(release?.extraction_status);
+    set("review",checked ? (ko?"PDF 대조 완료":"PDF checked") : release?.extraction_status==="needs_review" ? (ko?"검토 대기":"Pending review") : (ko?"기존 연구 데이터":"Research archive"));
+    const last=data.actuals.filter(r=>r.actual_latest!=null).at(-1)?.target_period;
+    const issueName=issue.selectedOptions[0].text;
+    set("latest-status",ko ? issueName+" 한국은행 경제전망 기준  ·  확정 실적 "+label(last)+"까지" : "BOK release "+issueName+"  ·  Actuals through "+label(last));
+    target.replaceChildren();
+    const eligible=forecasts.filter(r=>r.horizon_quarters>=0 && r.horizon_quarters<=3);
+    for(const f of (eligible.length?eligible:forecasts)) target.append(option(f.target_period,label(f.target_period)));
+    render();
+  }
+  issue.addEventListener("change",selectIssue);
+  target.addEventListener("change",render);
+  methods.forEach(b=>b.addEventListener("click",()=>{model=b.dataset.model!;render()}));
+  ranges.forEach(b=>b.addEventListener("click",()=>{
+    years=Number(b.dataset.years);
+    ranges.forEach(other=>other.setAttribute("aria-pressed",String(other===b)));
+    draw();
+  }));
+  selectIssue();
 }
 
 function renderForecasts(data: SiteData) {
@@ -193,7 +249,7 @@ function renderData(data: SiteData) {
     metric(ko ? "데이터 빌드 해시" : "Data build hash", data.build_hash, ko ? "두 호스트 동일성 확인값" : "cross-host identity value", "good"),
   ].join("");
   const tbody = one<HTMLTableSectionElement>("[data-release-table]");
-  data.releases.sort((a, b) => String(b.release_id).localeCompare(String(a.release_id))).slice(0, 20).forEach((item) => { const tr = document.createElement("tr"); tr.append(cell(releaseLabel(String(item.release_id))), cell(item.extraction_status), cell(item.pdf_sha256 ? `${String(item.pdf_sha256).slice(0, 12)}…` : "legacy")); const linkCell = document.createElement("td"); if (item.page_url) { const link = document.createElement("a"); link.href = item.page_url; link.target = "_blank"; link.rel = "noreferrer"; link.textContent = ko ? "보기 ↗" : "Open ↗"; linkCell.append(link); } else linkCell.textContent = "—"; tr.append(linkCell); tbody?.append(tr); });
+  data.releases.sort((a, b) => String(b.release_id).localeCompare(String(a.release_id))).slice(0, 20).forEach((item) => { const tr = document.createElement("tr"); tr.append(cell(releaseLabel(String(item.release_id))), cell(item.extraction_status), cell(item.pdf_sha256 ? `${String(item.pdf_sha256).slice(0, 12)}…` : "legacy")); const linkCell = document.createElement("td"); if (item.page_url) { const link = document.createElement("a"); link.href = item.page_url; link.target = "_blank"; link.rel = "noreferrer"; link.textContent = ko ? "보기" : "Open"; linkCell.append(link); } else linkCell.textContent = "—"; tr.append(linkCell); tbody?.append(tr); });
 }
 
 async function main() {
