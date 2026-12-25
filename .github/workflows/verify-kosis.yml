@@ -44,10 +44,13 @@ jobs:
                             itmId=item, objL1=region, prdSe='M', startPrdDe=start, endPrdDe=end,
                             format='json', jsonVD='Y')
               try:
-                  res = requests.get(KOSIS_URL, params=params, timeout=35, allow_redirects=False)
+                  res = requests.get(KOSIS_URL, params=params, timeout=(12,80), allow_redirects=False)
                   data = res.json()
-              except Exception:
-                  print("CPI_DIAG request_failed")
+              except requests.exceptions.JSONDecodeError:
+                  print("CPI_DIAG non_json_http=%s" % res.status_code)
+                  return
+              except Exception as exc:
+                  print("CPI_DIAG request_failed="+type(exc).__name__)
                   return
               code = str(data.get("err","")) if isinstance(data,dict) else ""
               if not re.fullmatch(r"[0-9]{1,6}", code):
@@ -63,5 +66,7 @@ jobs:
                   if valid and re.fullmatch(r'[A-Z0-9]{1,8}', str(valid[0].get('C1'))):
                       print("CPI_DIAG region="+valid[0]['C1'])
               return code
-          check('DT_1J22003','T','ALL','202601','202606')
+          code=check('DT_1J22003','T','ALL','202301',pd.Timestamp.now(tz="Asia/Seoul").strftime("%Y%m"))
+          if code in ("20","21","30","50"):
+              check("DT_1J22003","ALL","ALL","202506","202506")
           PY
