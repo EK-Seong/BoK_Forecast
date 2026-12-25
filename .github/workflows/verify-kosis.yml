@@ -1,0 +1,54 @@
+name: Verify live KOSIS national CPI
+on:
+  push:
+    branches: [codex/verify-kosis-cpi]
+    paths:
+      - '.github/workflows/verify-kosis.yml'
+      - 'pipeline/bok_forecast/kosis.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install ".[dev]"
+      - name: Read the official national CPI series
+        env:
+          KOSIS_API_KEY: ${{ secrets.KOSIS_API_KEY }}
+        run: |
+          python - <<'PY'
+          import os
+          import pandas as pd
+          from bok_forecast.kosis import fetch_monthly_cpi, upsert_vintages, halfyear_actuals
+          from pathlib import Path
+          key = os.environ.get("KOSIS_API_KEY", "").strip()
+          if not key:
+              raise SystemExit("CPI_CHECK secret unavailable")
+          print("CPI_CHECK secret configured", flush=True)
+          monthly = fetch_monthly_cpi(key, "202301", pd.Timestamp.now(tz="Asia/Seoul").strftime("%Y%m"))
+          months = monthly.observation_month
+          assert months.tolist() == pd.period_range(months.min(), months.max(), freq="M").strftime("%Y%m").tolist()
+          print(f"CPI_CHECK months={len(months)} from={months.min()} through={months.max()} base={monthly.base_year.iloc[-1]} last_index={monthly.cpi_index.iloc[-1]:.2f}")
+          for row in monthly[months >= "202601"].itertuples():
+              print(f"CPI_MONTH {row.observation_month} {row.cpi_index:.2f} {row.base_year}")
+          updated = upsert_vintages(Path("data/cpi_vintages.csv"), monthly)
+          for row in halfyear_actuals(updated).itertuples():
+              if row.target_period >= "2025H1":
+                  print(f"CPI_HALF {row.target_period} {row.actual:.6f}")
+          PY
+      - name: Rebuild and test in temporary runner only
+        run: |
+          python -m bok_forecast build --root .
+          pytest -q
