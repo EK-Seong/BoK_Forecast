@@ -14,7 +14,7 @@
     "plotly.js-basic-dist-min": "^3.0.1"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.4",
+    "@astrojs/check": "^0.9.12",
     "cross-env": "^10.0.0",
     "typescript": "^5.8.3"
   }
