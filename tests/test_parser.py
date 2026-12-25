@@ -1,6 +1,27 @@
 import pytest
 
-from bok_forecast.sources import ExtractionError, parse_summary_text, new_summary_pages
+from bok_forecast.sources import ExtractionError, parse_automatic_summary, parse_summary_text, new_summary_pages
+
+
+FEB = """2024 2025 2026e) 2027e)
+연간 상반 하반1) 연간1)2) 상반 하반 연간2) 연간2)
+소비자물가 상승률(%)3) 2.3 2.1 2.2 2.1[ - ] … 2.1 2.2 2.2[+0.1] 2.0[ - ] …"""
+
+
+def test_automatic_february_layout():
+    assert [(item.target_period, item.bok_forecast) for item in parse_automatic_summary(FEB, "202602", 14)] == [
+        ("2026H1", 2.1), ("2026H2", 2.2)
+    ]
+
+
+@pytest.mark.parametrize("bad", [
+    FEB.replace("2026e)", "2023e)"), FEB.replace("상반 하반", "하반 상반"),
+    FEB.replace("2.2[+0.1]", "3.1[+0.1]"), FEB.replace("2.0[ - ]", ""),
+    FEB.replace("소비자", "근원소비자"), FEB + "\n" + FEB.splitlines()[-1]
+])
+def test_automatic_parser_rejects_unknown_columns_and_ambiguous_rows(bad):
+    with pytest.raises(ExtractionError):
+        parse_automatic_summary(bad, "202602", 14)
 
 
 @pytest.mark.parametrize(

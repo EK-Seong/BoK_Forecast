@@ -10,7 +10,7 @@ CSV가 단일 원본입니다. Excel·JSON·사이트 표를 직접 수정하지
 | `release_date` | 발표 기준일. 과거 워크북은 월 1일로 정규화 |
 | `page_url`, `pdf_url` | 한국은행 공식 게시물·첨부 URL |
 | `pdf_sha256` | 다운로드한 PDF의 SHA-256 |
-| `extraction_status` | `migrated`, `pdf_checked` (PDF 대조), `manual_verified`, `needs_review` 등 |
+| `extraction_status` | `migrated`, `pdf_checked` (PDF 대조), `manual_verified`, `auto_validated` (자동 검증), `needs_review` (수동 추출·미검증) |
 | `reviewed_by`, `reviewed_at` | 검토 책임과 시각 |
 
 ## `data/forecasts.csv`

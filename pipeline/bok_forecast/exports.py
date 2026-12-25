@@ -81,6 +81,7 @@ def write_site_data(
     corrections: pd.DataFrame,
     performance: pd.DataFrame,
     releases: pd.DataFrame,
+    monthly: pd.DataFrame | None = None,
 ) -> None:
     data_dir = public_dir / "data"
     download_dir = public_dir / "downloads"
@@ -102,6 +103,9 @@ def write_site_data(
         "performance": _records(performance),
         "releases": _records(releases),
     }
+    if monthly is not None and not monthly.empty:
+        fields = ["observation_month", "latest_value", "base_year", "source_url"]
+        digest_payload["monthly_cpi"] = _records(monthly.sort_values("observation_month")[fields])
     build_hash = hashlib.sha256(
         json.dumps(digest_payload, ensure_ascii=False, sort_keys=True).encode("utf-8")
     ).hexdigest()[:12]

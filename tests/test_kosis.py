@@ -58,6 +58,8 @@ def test_incomplete_rebase_leaves_old_file_untouched(tmp_path):
     data = pd.DataFrame([dict(observation_month=m, base_year="2020", cpi_index=116.) for m in ["202501", "202502"]])
     upsert_vintages(path, data)
     before = path.read_bytes()
-    with pytest.raises(RuntimeError, match="complete replacement"):
+    with pytest.raises(RuntimeError, match="ends before"):
         upsert_vintages(path, data.iloc[:1].assign(base_year="2025"))
+    with pytest.raises(RuntimeError, match="complete replacement"):
+        upsert_vintages(path, data.iloc[1:].assign(base_year="2025"))
     assert path.read_bytes() == before

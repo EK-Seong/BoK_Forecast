@@ -65,16 +65,16 @@ The results show that the AR(1) strategy improves forecasts across all horizons 
 
 ## 구현 범위
 
-- 기존 `bokForecast.xlsx`의 `cpi` 시트를 정규화하고 2024년 8월–2026년 5월 전망을 공식 PDF로 백필했습니다.
+- 기존 `bokForecast.xlsx`의 `cpi` 시트를 정규화하고 2024년 8월–2026년 11월 전망을 공식 PDF로 백필했습니다.
 - AR(1), ME, SD-AR(1), SD-ME를 `h=0,1,2,3`에만 계산합니다. AR(1)이 화면 기본값입니다.
 - 저장된 MATLAB 복제 결과와 네 방법의 공통 셀을 소수점 첫째 자리까지 일치시키는 테스트를 포함합니다.
 - KOSIS [전국 소비자물가지수](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1M25003) (2025=100, `DT_1M25003`, 항목 `T`, 전국 `T10`)를 수집해 같은 기준년의 6개월 합계 전년동기비를 계산합니다. 2026년 12월 개편 전 전망은 이전 정보집합으로 보존합니다.
 - `/ko`와 `/en`에서 같은 JSON을 읽으며 Plotly hover, zoom, 범례 토글과 CSV/Excel 다운로드를 제공합니다.
-- 한국은행 PDF 감시, KOSIS 갱신, 검토 PR, GitHub Pages 미러, 태그별 Release 아카이브가 GitHub Actions에 정의돼 있습니다.
+- 한국은행 PDF와 KOSIS를 각각 감시합니다. 자료가 바뀌면 검증과 사이트 빌드를 통과한 변경만 승인 없이 저장·배포하며, 실패 시 GitHub Issue를 생성합니다.
 
 ## GitHub Pages
 
-`main`의 변경 사항을 테스트한 뒤 배포합니다. Pages 설정에서 GitHub Actions를 선택하세요. 사이트 빌드에는 API 키가 필요 없습니다. 월별 CPI 수집을 시작하려면 저장소의 Actions secrets에 `KOSIS_API_KEY`를 추가하세요. 자동 PR 생성은 Settings → Actions → General에서 허용해야 합니다. 키를 저장소에 커밋하지 마세요.
+`main`의 변경 사항을 테스트한 뒤 배포합니다. Pages 설정에서 GitHub Actions를 선택하세요. 월별 CPI 수집에만 저장소 Actions secret `KOSIS_API_KEY`가 필요합니다. 키를 저장소에 커밋하지 마세요. 수집기는 PR 생성·승인 권한을 사용하지 않습니다. [운영 절차](docs/OPERATIONS.md)를 참조하세요.
 
 ## 로컬 실행
 
@@ -103,7 +103,7 @@ pipeline/bok_forecast PDF·KOSIS·모형·성과·내보내기 코드
 public/data           사이트가 읽는 고정 데이터 인터페이스
 src/                  Astro 한·영 사이트와 Plotly 화면
 tests/                파서·빈티지·누출·MATLAB 재현 테스트
-.github/workflows     감시, 검토 PR, 배포, 아카이브
+.github/workflows     감시, 자동 검증·게시, 배포, 아카이브
 docs/                 데이터 사전과 운영·호스팅 절차
 ```
 

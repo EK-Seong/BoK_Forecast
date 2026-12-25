@@ -63,6 +63,8 @@ def fetch_monthly_cpi(api_key: str, start: str, end: str) -> pd.DataFrame:
     expected = pd.period_range(start, frame.observation_month.iloc[-1], freq="M").strftime("%Y%m")
     if frame.observation_month.tolist() != expected.tolist():
         raise RuntimeError("Missing month in national CPI history")
+    if frame.cpi_index.pct_change().abs().gt(0.05).any():
+        raise RuntimeError("Unusual monthly CPI movement; verify before publishing")
     return frame
 
 
@@ -72,6 +74,10 @@ def upsert_vintages(path: Path, observations: pd.DataFrame, collected_at: str | 
         existing = pd.read_csv(path, dtype={"observation_month": str, "base_year": str, "first_base_year": str})
     else:
         existing = pd.DataFrame(columns=VINTAGE_COLUMNS)
+    if existing.observation_month.duplicated().any():
+        raise RuntimeError("Duplicate stored CPI observation month")
+    if not existing.empty and str(observations.observation_month.max()) < existing.observation_month.max():
+        raise RuntimeError("KOSIS response ends before the last stored observation")
     indexed = {str(row.observation_month): row._asdict() for row in existing.itertuples(index=False)}
     for prior in indexed.values():
         if "first_base_year" not in prior:

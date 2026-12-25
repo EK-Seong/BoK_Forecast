@@ -17,7 +17,7 @@ Cloudflare의 Git 연동이 `main` 병합을 감지해 배포합니다. 실패�
 
 ## 2. GitHub Pages — 독립 미러
 
-Repository Settings → Pages → Source를 **GitHub Actions**로 지정합니다. `.github/workflows/deploy-pages.yml`이 같은 커밋에서 Python 산출물과 Astro 사이트를 다시 만든 뒤 배포합니다. 주 호스트와 미러의 `/data/site.json`에서 `build_hash`가 같은지 승인 후 10분 이내 확인합니다.
+Repository Settings → Pages → Source를 **GitHub Actions**로 지정합니다. `.github/workflows/deploy-pages.yml`이 최신 main에서 Python 산출물과 Astro 사이트를 다시 만든 뒤 배포합니다. 외부 미러가 있다면 `/data/site.json`의 `build_hash`가 같은지 자동 갱신 후 10분 이내 확인합니다.
 
 ## 3. 서울대 도메인
 

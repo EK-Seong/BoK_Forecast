@@ -57,12 +57,18 @@ def main() -> None:
         backfill = pd.read_csv(path, dtype={"release_id": str})
         known = set(backfill["release_id"].astype(str))
         known.update(pd.read_csv(args.root / "data" / "releases.csv", dtype=str)["release_id"])
-        candidates = new_summary_pages(discover_release_pages(), known)
+        summaries = new_summary_pages(discover_release_pages(), set())
+        if not summaries:
+            raise RuntimeError("BOK RSS returned no recognised economic outlook summaries")
+        candidates = [(key, url) for key, url in summaries if key not in known]
+        print(json.dumps({"latest_summary": summaries[-1][0], "latest_stored": max(known)}))
         added = []
         for release_id, page_url in candidates:
+            if release_id <= max(known) or release_id > pd.Timestamp.now(tz="Asia/Seoul").strftime("%Y%m"):
+                raise RuntimeError("Unexpected past or future outlook; investigate before backfilling")
             pdf_url = discover_pdf(page_url)
             pdf_bytes = download_pdf(pdf_url)
-            package = extract_pdf_bytes(pdf_bytes, release_id, page_url, pdf_url)
+            package = extract_pdf_bytes(pdf_bytes, release_id, page_url, pdf_url, automatic=True)
             if package.pdf_sha256 in set(backfill.pdf_sha256) | {row["pdf_sha256"] for row in added}:
                 raise RuntimeError(f"Duplicate PDF attached to {release_id}; verify the original")
             review_dir = args.root / "data" / "review"
@@ -80,7 +86,7 @@ def main() -> None:
                         "pdf_url": package.pdf_url,
                         "source_pdf_page": item.source_pdf_page,
                         "source_table": item.source_table,
-                        "review_status": "needs_review",
+                        "review_status": package.status,
                         "reviewed_by": "",
                         "reviewed_at": "",
                         "pdf_sha256": package.pdf_sha256,

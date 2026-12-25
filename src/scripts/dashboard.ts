@@ -1,7 +1,7 @@
 import Plotly from "plotly.js-basic-dist-min";
 
 type Row = Record<string, any>;
-type SiteData = { generated_at: string; build_hash: string; status: Row; forecasts: Row[]; corrections: Row[]; performance: Row[]; releases: Row[]; actuals: Row[] };
+type SiteData = { generated_at: string; build_hash: string; status: Row; forecasts: Row[]; corrections: Row[]; performance: Row[]; releases: Row[]; actuals: Row[]; monthly_cpi?: Row[] };
 
 const root = document.querySelector<HTMLElement>("[data-dashboard]");
 if (!root) throw new Error("Dashboard root not found");
@@ -128,7 +128,8 @@ function renderHome(data: SiteData) {
     source.hidden=!release?.page_url;
     if(release?.page_url) source.href=release.page_url;
     const checked=["manual_verified","pdf_checked"].includes(release?.extraction_status);
-    set("review",checked ? (ko?"PDF 대조 완료":"PDF checked") : release?.extraction_status==="needs_review" ? (ko?"검토 대기":"Pending review") : (ko?"기존 연구 데이터":"Research archive"));
+    set("review",release?.extraction_status==="auto_validated" ? (ko?"자동 검증 완료":"Automatically validated") :
+      checked ? (ko?"PDF 대조 완료":"PDF checked") : release?.extraction_status==="needs_review" ? (ko?"검토 대기":"Pending review") : (ko?"기존 연구 데이터":"Research archive"));
     const last=data.actuals.filter(r=>r.actual_latest!=null).at(-1)?.target_period;
     const issueName=issue.selectedOptions[0].text;
     set("latest-status",ko ? issueName+" 한국은행 경제전망 기준  ·  확정 실적 "+label(last)+"까지" : "BOK release "+issueName+"  ·  Actuals through "+label(last));
@@ -238,11 +239,13 @@ function renderPerformance(data: SiteData) {
 }
 
 function renderData(data: SiteData) {
+  const cpi = data.monthly_cpi?.at(-1);
   const lastRelease = [...data.releases].sort((a, b) => String(a.release_id).localeCompare(String(b.release_id))).at(-1);
   const cards = one<HTMLElement>("[data-status-cards]");
   if (cards) cards.innerHTML = [
     metric(ko ? "마지막 성공 빌드" : "Last successful build", new Date(data.generated_at).toLocaleDateString(lang === "ko" ? "ko-KR" : "en-US"), new Date(data.generated_at).toLocaleTimeString(lang === "ko" ? "ko-KR" : "en-US")),
     metric(ko ? "최신 전망" : "Latest outlook", releaseLabel(String(lastRelease?.release_id || "")), lastRelease?.extraction_status || "—", "accent"),
+    cpi ? metric(ko ? "전국 소비자물가지수" : "National CPI", String(cpi.latest_value), releaseLabel(String(cpi.observation_month)) + " · KOSIS · " + cpi.base_year + "=100") : "",
     metric(ko ? "전망 빈티지" : "Forecast vintages", data.forecasts.length.toLocaleString(), `${data.releases.length} ${ko ? "회 발표" : "releases"}`),
     metric(ko ? "성과 관측치" : "Performance rows", data.performance.length.toLocaleString(), "h=0–3 · 4 methods"),
     metric(ko ? "다음 예정 월" : "Next expected month", data.status?.next_expected_release_month || "—", ko ? "정확한 발표일은 공식 일정 확인" : "confirm exact date on official calendar"),

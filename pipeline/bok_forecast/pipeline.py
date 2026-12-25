@@ -82,7 +82,7 @@ def build(root: Path) -> dict[str, int]:
     )
     workbook = processed_dir / "bokForecast.xlsx"
     write_excel(workbook, forecasts, actuals, corrections, performance, releases)
-    write_site_data(public_dir, forecasts, actuals, corrections, performance, releases)
+    write_site_data(public_dir, forecasts, actuals, corrections, performance, releases, monthly)
     copy_workbook_to_downloads(workbook, public_dir)
     return {
         "forecasts": len(forecasts),

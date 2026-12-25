@@ -1,0 +1,177 @@
+name: Validate and publish official data
+
+on:
+  workflow_call:
+    inputs:
+      source:
+        type: string
+        required: true
+    secrets:
+      KOSIS_API_KEY:
+        required: false
+
+# The second collector must read the first one's committed data.
+concurrency:
+  group: official-data-main
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      base: ${{ steps.plan.outputs.base }}
+      file: ${{ steps.plan.outputs.file }}
+      changed: ${{ steps.plan.outputs.changed }}
+      publish: ${{ steps.plan.outputs.publish }}
+    env:
+      GITHUB_PAGES: "true"
+      SOURCE: ${{ inputs.source }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install ".[dev]"
+      - name: Check official BOK summaries and extract new CPI rows
+        if: inputs.source == 'bok'
+        run: python -m bok_forecast monitor-bok --root .
+      - name: Check KOSIS national monthly CPI
+        if: inputs.source == 'kosis'
+        env:
+          KOSIS_API_KEY: ${{ secrets.KOSIS_API_KEY }}
+        run: python -m bok_forecast update-kosis --root . --start 202301
+      - name: Retain BOK extraction evidence outside the public site
+        if: inputs.source == 'bok' && hashFiles('data/review/*.json') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: bok-evidence
+          path: data/review
+          retention-days: 30
+      - name: Regenerate and verify the model and data products
+        run: |
+          python -m bok_forecast build --root .
+          pytest -q
+      - name: Detect data changes or an unpublished build
+        id: plan
+        run: |
+          set -euo pipefail
+          case "$SOURCE" in
+            bok) file=data/manual_backfill.csv ;;
+            kosis) file=data/cpi_vintages.csv ;;
+            *) exit 1 ;;
+          esac
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+          git diff --exit-code -- . ":(exclude)$file"
+          if ! git diff --quiet -- "$file"; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No new $SOURCE observations."
+            local_hash=$(jq -er .build_hash public/data/latest.json)
+            url="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/data/latest.json"
+            live_hash=$(curl -fsSL --max-time 20 --retry 2 "$url?check=$GITHUB_RUN_ID" | jq -er .build_hash)
+            echo "Validated $local_hash; current Pages version $live_hash."
+            if [ "$local_hash" != "$live_hash" ]; then
+              echo "publish=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+      - uses: actions/setup-node@v6
+        if: steps.plan.outputs.changed == 'true' || github.event_name == 'push'
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Check the candidate site before allowing a data commit
+        if: steps.plan.outputs.changed == 'true' || github.event_name == 'push'
+        run: |
+          npm ci
+          npm run build
+          node tests/check-pages.mjs
+      - uses: actions/upload-artifact@v7
+        if: steps.plan.outputs.changed == 'true'
+        with:
+          name: validated-data
+          path: ${{ steps.plan.outputs.file }}
+          if-no-files-found: error
+          retention-days: 2
+
+  commit:
+    needs: validate
+    if: needs.validate.outputs.changed == 'true' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.validate.outputs.base }}
+      - uses: actions/download-artifact@v8
+        if: needs.validate.outputs.changed == 'true'
+        with:
+          name: validated-data
+          path: candidate
+      - name: Verify push access without making an empty commit
+        if: needs.validate.outputs.changed != 'true'
+        run: git push --dry-run origin HEAD:refs/heads/main
+      - name: Fast-forward only the validated source file
+        if: needs.validate.outputs.changed == 'true'
+        env:
+          SOURCE: ${{ inputs.source }}
+          FILE: ${{ needs.validate.outputs.file }}
+        run: |
+          set -euo pipefail
+          case "$SOURCE:$FILE" in
+            bok:data/manual_backfill.csv|kosis:data/cpi_vintages.csv) ;;
+            *) exit 1 ;;
+          esac
+          cp "candidate/${FILE##*/}" "$FILE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "$FILE"
+          test "$(git diff --cached --name-only)" = "$FILE"
+          git commit -m "data: publish validated $SOURCE observations" -- "$FILE"
+          git push origin HEAD:refs/heads/main
+
+  # A push by GITHUB_TOKEN does not start another push-triggered workflow.
+  publish:
+    needs: [validate, commit]
+    if: >-
+      !cancelled() && needs.validate.result == 'success' &&
+      needs.validate.outputs.publish == 'true' &&
+      (needs.commit.result == 'success' ||
+       (needs.validate.outputs.changed != 'true' && needs.commit.result == 'skipped'))
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-pages.yml
+
+  notify:
+    needs: [validate, commit, publish]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Report a blocked data update without opening duplicate issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ inputs.source }}
+        run: |
+          title="Automatic $SOURCE update failed"
+          existing=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq length)
+          if [ "$existing" -eq 0 ]; then
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "Check validation, fast-forward and Pages deployment before retrying: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi

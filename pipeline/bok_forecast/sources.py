@@ -204,7 +204,35 @@ def _parse_legacy_summary_tables(
     return parse_summary_text(synthetic, release_id, page_number)
 
 
-def extract_pdf_bytes(pdf_bytes: bytes, release_id: str, page_url: str, pdf_url: str) -> ExtractionPackage:
+def parse_automatic_summary(text: str, release_id: str, page_number: int) -> tuple[ExtractedForecast, ...]:
+    """Only accept directly labelled CPI cells in a recognised year/half-year layout."""
+    year, month = int(release_id[:4]), int(release_id[4:])
+    start = year - (2 if month == 2 else 1)
+    lines = [" ".join(line.split()) for line in text.splitlines() if line.strip()]
+    rows = [i for i, line in enumerate(lines)
+            if re.match(r"^소비자\s*물가\s*상승률\s*\(%\)", line)]
+    if len(rows) != 1:
+        raise ExtractionError("Expected exactly one labelled CPI inflation row")
+    i = rows[0]
+    values = _line_numbers(lines[i])
+    expected_count = 8 if month in {2, 11} else 7
+    if len(values) != expected_count:
+        raise ExtractionError("Unrecognised CPI column count")
+    years = [str(start + j) for j in range(4 if expected_count == 8 else 3)]
+    expected = ["연간", "상반", "하반", "연간", "상반", "하반", "연간", "연간"][:expected_count]
+    headers = [j for j, line in enumerate(lines[:i]) if re.findall("상반|하반|연간", line) == expected]
+    if len(headers) != 1 or not any(
+        re.findall(r"20\d{2}", line) == years for line in lines[max(0, headers[0]-3):headers[0]]
+    ):
+        raise ExtractionError("Unexpected outlook years or half-year column order")
+    for j in (1, 4):
+        if abs((values[j] + values[j+1]) / 2 - values[j+2]) > 0.151:
+            raise ExtractionError("Annual and half-year CPI values disagree")
+    return parse_summary_text(lines[i], release_id, page_number)
+
+
+def extract_pdf_bytes(pdf_bytes: bytes, release_id: str, page_url: str, pdf_url: str,
+                      *, automatic: bool = False) -> ExtractionPackage:
     with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
         for index, page in enumerate(pdf.pages):
             layout_text = page.extract_text(layout=True) or ""
@@ -216,13 +244,18 @@ def extract_pdf_bytes(pdf_bytes: bytes, release_id: str, page_url: str, pdf_url:
                 or "하반" not in text
             ):
                 continue
-            try:
-                forecasts = parse_summary_text(text, release_id, index + 1)
-            except ExtractionError:
-                try:
-                    forecasts = _parse_legacy_summary_tables(page, release_id, index + 1)
-                except ExtractionError:
+            if automatic:
+                if not re.search(r"소비자\s*물가\s*상승률\s*\(%\)", text):
                     continue
+                forecasts = parse_automatic_summary(text, release_id, index + 1)
+            else:
+                try:
+                    forecasts = parse_summary_text(text, release_id, index + 1)
+                except ExtractionError:
+                    try:
+                        forecasts = _parse_legacy_summary_tables(page, release_id, index + 1)
+                    except ExtractionError:
+                        continue
             evidence = "\n".join(
                 line for line in text.splitlines() if "소비자" in line or re.search(r"20\d{2}", line)
             )[:5000]
@@ -231,7 +264,7 @@ def extract_pdf_bytes(pdf_bytes: bytes, release_id: str, page_url: str, pdf_url:
                 page_url=page_url,
                 pdf_url=pdf_url,
                 pdf_sha256=hashlib.sha256(pdf_bytes).hexdigest(),
-                status="needs_review",
+                status="auto_validated" if automatic else "needs_review",
                 forecasts=forecasts,
                 evidence_text=evidence,
             )
