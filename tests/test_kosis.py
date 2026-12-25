@@ -1,7 +1,22 @@
 import pandas as pd
 import pytest
 
-from bok_forecast.kosis import halfyear_actuals, upsert_vintages
+from bok_forecast.kosis import fetch_monthly_cpi, halfyear_actuals, upsert_vintages
+
+
+def test_kosis_selects_only_national_monthly_total(monkeypatch):
+    from unittest.mock import Mock
+    series = dict(TBL_ID="DT_1J22003", ITM_ID="T", PRD_SE="M", PRD_DE="202606", UNIT_NM="2020＝100")
+    response = Mock()
+    response.json.return_value = [dict(series, C1_NM="서울특별시", DT="117.11"), dict(series, C1_NM="전국", DT="119.99")]
+    get = Mock(return_value=response)
+    monkeypatch.setattr("bok_forecast.kosis.requests.get", get)
+    frame = fetch_monthly_cpi("dummy", "202606", "202606")
+    assert get.call_args.kwargs["params"]["itmId"] == "T"
+    assert frame.to_dict("records") == [dict(observation_month="202606", cpi_index=119.99, base_year="2020")]
+    response.json.return_value *= 2
+    with pytest.raises(RuntimeError):
+        fetch_monthly_cpi("dummy", "202606", "202606")
 
 
 def test_vintage_upsert_preserves_first_release(tmp_path):

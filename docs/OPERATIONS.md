@@ -10,7 +10,7 @@
 
 ## 한국은행 전망 PR 검토
 
-`monitor-bok.yml`은 평시 매일, 2·5·8·11월 20–29일에는 매시간 RSS를 확인합니다.
+`monitor-bok.yml`은 평시 매일 09:10 KST, 2·5·8·11월 19일~월말(UTC)에는 매시 17분·47분에 RSS 확인을 예약합니다. GitHub Actions 사정에 따라 실행이 지연될 수 있습니다. 같은 발표의 전문과 요약 중 B0000502 요약만 추출하며, 검토 PR이 열려 있으면 추가 생성을 보류합니다. 누락된 과거 발표가 RSS에서 빠진 경우에는 수동 수집이 필요합니다.
 
 1. PR 본문의 workflow 링크에서 `bok-review-evidence` artifact를 받아 PNG를 공식 PDF 페이지와 대조합니다. 검토 이미지는 공개 사이트·Git 이력에 넣지 않습니다.
 2. artifact JSON의 대상 반기, 수치, 페이지, PDF URL과 SHA-256을 확인합니다.

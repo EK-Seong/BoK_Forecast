@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from pathlib import Path
+import re
 
 import pandas as pd
 import requests
@@ -18,11 +19,11 @@ VINTAGE_COLUMNS = [
 def fetch_monthly_cpi(api_key: str, start: str, end: str) -> pd.DataFrame:
     params = {
         "method": "getList", "apiKey": api_key, "orgId": "101", "tblId": TABLE_ID,
-        "itmId": "T10", "objL1": "00", "prdSe": "M", "startPrdDe": start,
+        "itmId": "T", "objL1": "ALL", "prdSe": "M", "startPrdDe": start,
         "endPrdDe": end, "format": "json", "jsonVD": "Y",
     }
     try:
-        response = requests.get(KOSIS_URL, params=params, timeout=60)
+        response = requests.get(KOSIS_URL, params=params, timeout=60, allow_redirects=False)
         response.raise_for_status()
         payload = response.json()
     except requests.RequestException:
@@ -33,16 +34,25 @@ def fetch_monthly_cpi(api_key: str, start: str, end: str) -> pd.DataFrame:
     rows = payload if isinstance(payload, list) else payload.get("data", [])
     parsed = []
     for row in rows:
+        if row.get("C1_NM", "").strip() != "전국":
+            continue
+        if (row.get("ITM_ID"), row.get("TBL_ID"), row.get("PRD_SE")) != ("T", TABLE_ID, "M"):
+            raise RuntimeError("Unexpected KOSIS CPI series")
+        unit = re.search(r"(\d{4})\s*[＝=]\s*100", str(row.get("UNIT_NM", "")))
+        if not unit:
+            raise RuntimeError("Unrecognized CPI base year")
         period, value = str(row.get("PRD_DE", "")), row.get("DT")
         if len(period) == 6 and value not in {None, "", "-"}:
             parsed.append({
                 "observation_month": period,
                 "cpi_index": float(str(value).replace(",", "")),
-                "base_year": str(row.get("UNIT_NM", "")).split("=")[0] or "unknown",
+                "base_year": unit.group(1),
             })
     if not parsed:
         raise RuntimeError("KOSIS returned no total-index monthly CPI observations")
     frame = pd.DataFrame(parsed).sort_values("observation_month")
+    if frame.base_year.nunique() != 1 or not frame.observation_month.between(start, end).all():
+        raise RuntimeError("Mixed base years or unexpected CPI observation months")
     if frame.observation_month.duplicated().any() or not frame.cpi_index.between(1, 1000).all():
         raise RuntimeError("Unexpected KOSIS series: require one valid national CPI per month")
     return frame

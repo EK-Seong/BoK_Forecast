@@ -11,10 +11,11 @@ from .kosis import fetch_monthly_cpi, upsert_vintages
 from .pipeline import build
 from .sources import (
     discover_release_pages,
+    discover_pdf,
+    new_summary_pages,
     download_pdf,
     extract_pdf_bytes,
     extract_release,
-    release_id_from_title,
     write_evidence_image,
     write_review_package,
 )
@@ -55,20 +56,16 @@ def main() -> None:
         backfill = pd.read_csv(path, dtype={"release_id": str})
         known = set(backfill["release_id"].astype(str))
         known.update(pd.read_csv(args.root / "data" / "releases.csv", dtype=str)["release_id"])
-        candidates = []
-        for item in discover_release_pages():
-            try:
-                release_id = release_id_from_title(item["title"])
-            except Exception:
-                continue
-            if release_id > max(known) and int(release_id[4:]) in {2, 5, 8, 11}:
-                candidates.append((release_id, item["page_url"]))
+        candidates = new_summary_pages(discover_release_pages(), known)
         added = []
-        for release_id, page_url in sorted(set(candidates)):
-            package = extract_release(release_id, page_url)
+        for release_id, page_url in candidates:
+            pdf_url = discover_pdf(page_url)
+            pdf_bytes = download_pdf(pdf_url)
+            package = extract_pdf_bytes(pdf_bytes, release_id, page_url, pdf_url)
+            if package.pdf_sha256 in set(backfill.pdf_sha256) | {row["pdf_sha256"] for row in added}:
+                raise RuntimeError(f"Duplicate PDF attached to {release_id}; verify the original")
             review_dir = args.root / "data" / "review"
             write_review_package(package, review_dir / f"{release_id}.json")
-            pdf_bytes = download_pdf(package.pdf_url)
             write_evidence_image(
                 pdf_bytes, package.forecasts[0].source_pdf_page, review_dir / f"{release_id}.png"
             )

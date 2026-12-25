@@ -3,13 +3,17 @@ name: Monitor Bank of Korea outlooks
 on:
   schedule:
     - cron: "10 0 * * *"             # daily, 09:10 KST
-    - cron: "0 * 20-29 2,5,8,11 *"  # hourly near scheduled outlook releases
+    - cron: "17,47 * 19-31 2,5,8,11 *"  # half-hourly around outlook releases
   workflow_dispatch:
 
 permissions:
   contents: write
   pull-requests: write
   issues: write
+
+concurrency:
+  group: monitor-bok
+  cancel-in-progress: false
 
 jobs:
   monitor:

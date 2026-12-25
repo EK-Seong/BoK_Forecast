@@ -36,7 +36,7 @@ def build(root: Path) -> dict[str, int]:
         derived = latest.merge(first, on="target_period", how="left").rename(columns={"actual": "actual_latest"})
         derived["period_order"] = derived["target_period"].map(period_order)
         derived["vintage_type"] = "live_vintage"
-        derived["source"] = "KOSIS DT_1J22003"
+        derived["source"] = "National CPI · data/cpi_vintages.csv"
         actuals = pd.concat([actuals, derived[actuals.columns]], ignore_index=True)
         actuals.drop_duplicates("target_period", keep="last", inplace=True)
     forecasts = forecasts.sort_values(["release_id", "target_period"]).reset_index(drop=True)
