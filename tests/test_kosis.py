@@ -1,7 +1,27 @@
 import pandas as pd
 import pytest
+import requests
 
 from bok_forecast.kosis import fetch_monthly_cpi, halfyear_actuals, upsert_vintages
+
+
+def test_kosis_retries_only_transient_failures_without_leaking_keys(monkeypatch, capsys):
+    from unittest.mock import Mock
+
+    wait = Mock()
+    get = Mock(side_effect=[requests.Timeout("private_key"), requests.ConnectionError("private_key"),
+                            requests.HTTPError("private_key", response=Mock(status_code=403))])
+    monkeypatch.setattr("bok_forecast.kosis.requests.get", get)
+    monkeypatch.setattr("bok_forecast.kosis.time.sleep", wait)
+    with pytest.raises(RuntimeError, match="HTTP 403") as error:
+        fetch_monthly_cpi("private_key", "202606", "202606")
+    assert get.call_count == 3 and wait.call_count == 2
+    assert "private_key" not in str(error.value) + capsys.readouterr().out
+    get.reset_mock()
+    get.side_effect = requests.HTTPError(response=Mock(status_code=401))
+    with pytest.raises(RuntimeError, match="HTTP 401"):
+        fetch_monthly_cpi("private_key", "202606", "202606")
+    assert get.call_count == 1
 
 
 def test_kosis_selects_only_national_monthly_total(monkeypatch):

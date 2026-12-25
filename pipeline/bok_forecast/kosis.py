@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
 import re
+import time
 
 import pandas as pd
 import requests
@@ -23,13 +24,23 @@ def fetch_monthly_cpi(api_key: str, start: str, end: str) -> pd.DataFrame:
         "itmId": "T", "objL1": "T10", "prdSe": "M", "startPrdDe": start,
         "endPrdDe": end, "format": "json", "jsonVD": "Y",
     }
-    try:
-        response = requests.get(KOSIS_URL, params=params, timeout=60, allow_redirects=False)
-        response.raise_for_status()
-        payload = response.json()
-    except requests.RequestException:
-        # Do not print a request URL containing the API key in public CI logs.
-        raise RuntimeError("KOSIS request failed; check service availability and credentials") from None
+    for attempt in range(3):
+        try:
+            response = requests.get(KOSIS_URL, params=params, timeout=(15, 60), allow_redirects=False)
+            response.raise_for_status()
+            payload = response.json()
+            break
+        except requests.RequestException as exc:
+            # A requests exception can contain the full URL and API key.
+            status = exc.response.status_code if exc.response is not None else None
+            transient = isinstance(exc, (requests.Timeout, requests.ConnectionError)) or status in {
+                408, 429, 500, 502, 503, 504,
+            }
+            reason = f"HTTP {status}" if status else type(exc).__name__
+            if not transient or attempt == 2:
+                raise RuntimeError(f"KOSIS request failed ({reason})") from None
+            print(f"Transient KOSIS failure ({reason}); retrying", flush=True)
+            time.sleep(5 * (2 ** attempt))
     if isinstance(payload, dict) and payload.get("err"):
         code = str(payload["err"])
         safe_code = code if re.fullmatch(r"[0-9]{1,3}", code) else "unknown"
