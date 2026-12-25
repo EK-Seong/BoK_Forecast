@@ -32,7 +32,7 @@ def main() -> None:
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--release-id")
     parser.add_argument("--page-url")
-    parser.add_argument("--start", default="202501")
+    parser.add_argument("--start", default="202301")
     parser.add_argument("--end", default=pd.Timestamp.today().strftime("%Y%m"))
     args = parser.parse_args()
     if args.command == "build":
@@ -50,7 +50,8 @@ def main() -> None:
             parser.error("KOSIS_API_KEY environment variable is required")
         observations = fetch_monthly_cpi(api_key, args.start, args.end)
         frame = upsert_vintages(args.root / "data" / "cpi_vintages.csv", observations)
-        print(json.dumps({"observations": len(frame)}, ensure_ascii=False))
+        print(json.dumps({"observations": len(frame), "through": str(frame.observation_month.max()),
+                          "base_year": str(frame.base_year.iloc[-1])}, ensure_ascii=False))
     elif args.command == "monitor-bok":
         path = args.root / "data" / "manual_backfill.csv"
         backfill = pd.read_csv(path, dtype={"release_id": str})

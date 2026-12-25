@@ -68,7 +68,7 @@ The results show that the AR(1) strategy improves forecasts across all horizons 
 - 기존 `bokForecast.xlsx`의 `cpi` 시트를 정규화하고 2024년 8월–2026년 5월 전망을 공식 PDF로 백필했습니다.
 - AR(1), ME, SD-AR(1), SD-ME를 `h=0,1,2,3`에만 계산합니다. AR(1)이 화면 기본값입니다.
 - 저장된 MATLAB 복제 결과와 네 방법의 공통 셀을 소수점 첫째 자리까지 일치시키는 테스트를 포함합니다.
-- KOSIS `DT_1J22003` 월별 총지수를 최초/최신 빈티지로 보존하고 반기 CPI를 6개월 합계의 전년동기비로 만듭니다.
+- KOSIS [전국 소비자물가지수](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1M25003) (2025=100, `DT_1M25003`, 항목 `T`, 전국 `T10`)를 수집해 같은 기준년의 6개월 합계 전년동기비를 계산합니다. 2026년 12월 개편 전 전망은 이전 정보집합으로 보존합니다.
 - `/ko`와 `/en`에서 같은 JSON을 읽으며 Plotly hover, zoom, 범례 토글과 CSV/Excel 다운로드를 제공합니다.
 - 한국은행 PDF 감시, KOSIS 갱신, 검토 PR, GitHub Pages 미러, 태그별 Release 아카이브가 GitHub Actions에 정의돼 있습니다.
 

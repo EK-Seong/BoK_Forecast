@@ -27,12 +27,13 @@ CSV가 단일 원본입니다. Excel·JSON·사이트 표를 직접 수정하지
 | `cpi_index` | 현재 수집값(호환 열) |
 | `base_year` | KOSIS 응답의 기준년 |
 | `collected_at` | 마지막 수집 UTC 시각 |
-| `first_value` | 사이트 가동 후 처음 받은 값. 과거를 추정해 채우지 않음 |
+| `first_value` | 최초 보관한 지수 스냅샷. 과거 백필은 공식 최초 공표치가 아님 |
+| `first_base_year`, `first_source_url`, `first_collected_at` | 최초 보관 기준년, 출처, 수집시점. 개편 후에도 유지 |
 | `latest_value` | 최신 공식 값 |
 | `is_official_first_release` | 최초 공표 때 수집했는지 여부 |
 | `source_url` | KOSIS 공식 표 URL |
 
-반기 실적은 `100 × (해당 반기 6개월 CPI 합 / 전년 같은 반기 합 − 1)`입니다. 6개월이 모두 없으면 성과에 포함하지 않습니다.
+반기 실적은 `100 × (해당 반기 6개월 CPI 합 / 전년 같은 반기 합 − 1)`입니다. 양쪽 반기의 12개월이 모두 있고 기준년이 일치할 때만 계산합니다. 2026년 11월까지 발표된 보정치에는 기존 실적과 2020년 기준 월별 자료를 사용하고, 최신 성과에는 개편된 실적을 사용합니다.
 
 ## `corrections.csv`
 
