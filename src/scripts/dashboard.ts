@@ -1,4 +1,5 @@
 import Plotly from "plotly.js-basic-dist-min";
+import { actualByPeriod, comparisonSeries } from "./comparison";
 
 type Row = Record<string, any>;
 type SiteData = { generated_at: string; build_hash: string; status: Row; forecasts: Row[]; corrections: Row[]; performance: Row[]; releases: Row[]; actuals: Row[]; monthly_cpi?: Row[] };
@@ -53,44 +54,92 @@ function renderHome(data: SiteData) {
   const ranges = all<HTMLButtonElement>("[data-years]");
   const chart = one<HTMLElement>('[data-chart="latest"]')!;
   const tbody = one<HTMLTableSectionElement>("[data-latest-table]")!;
+  const priorToggle = one<HTMLInputElement>("[data-prior-toggle]")!;
   const label = (p: string) => ko ? p.slice(0,4)+"년 "+(p.endsWith("1") ? "상반기" : "하반기") : p.slice(0,4)+" "+p.slice(4);
   const set = (key: string, str: string) => { one<HTMLElement>("[data-"+key+"]")!.textContent = str; };
-  const percent = (v: any) => v == null ? "—" : fmt(v)+"%";
-  let model = "ar1", years = 5;
+  const percent = (v: number | null | undefined) => v == null ? "—" : fmt(v)+"%";
+  const unit = ko ? "%p" : " pp";
+  const signed = (v: number) => {
+    const n = Math.round(v * 10) / 10;
+    return (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n)) + unit;
+  };
+  const ids = unique(data.forecasts,"release_id").sort().reverse();
+  const actuals = actualByPeriod(data.actuals);
+  let model = "ar1", years = 0;
   let forecasts: Row[] = [], corrections: Row[] = [];
+  let previous = new Map<string, number>(), priorId = "";
   const correction = (p: string, m = model) => corrections.find(r=>r.target_period===p && r.method===m);
-  addSelect("[data-issue]",unique(data.forecasts,"release_id").sort().reverse(), id=>ko ? id.slice(0,4)+"년 "+Number(id.slice(4))+"월" : releaseLabel(id));
+  addSelect("[data-issue]",ids, id=>ko ? id.slice(0,4)+"년 "+Number(id.slice(4))+"월" : releaseLabel(id));
+  const query = new URLSearchParams(location.search);
+  if (ids.includes(query.get("release") || "")) issue.value = query.get("release")!;
+  const showPrior = () => priorToggle.checked && !priorToggle.disabled;
 
   function draw() {
-    const first = forecasts[0].target_period;
-    const history = data.actuals.filter(r=>r.target_period<first && r.actual_latest!=null).slice(-years*2);
-    const points = history.concat(forecasts);
+    const points = comparisonSeries(data.actuals, forecasts, corrections, previous, model, years);
+    const cut = points.findIndex(p => p.bok != null);
     const x = points.map((_,i)=>i);
-    const cut = history.length;
-    const ticks = points.map(r=>r.target_period.slice(2,4)+" "+r.target_period.slice(4));
+    const focus = years === 0;
     const mobile = chart.clientWidth < 480;
-    const labels = points.map(r=>label(r.target_period));
-    const tail = history.length ? [history[history.length-1].actual_latest] : [];
-    const start = cut-tail.length;
-    const line = (name:string, from:number, values:any[], color:string, dash:string, symbol:string) => ({
-      x: x.slice(from,from+values.length), y: values, name, mode:"lines+markers",
-      customdata:labels.slice(from,from+values.length),
-      hovertemplate: "%{customdata}<br>"+name+"  <b>%{y:.1f}%</b><extra></extra>",
-      line:{color,dash,width:dash==="solid"?3:2.5},
-      marker:{symbol,size:values.map((_,i)=>from+i<cut ? (from===0 ? 5 : 0) : 9), color, line:{color:"#fff",width:1}},
-    });
-    const traces = [
-      line(ko?"실적":"Actual",0,history.map(r=>r.actual_latest),"#233759","solid","circle"),
-      line(ko?"한국은행":"BOK",start,[...tail,...forecasts.map(r=>r.bok_forecast)],"#D36A20","dash","diamond"),
-      line(names[model],start,[...tail,...forecasts.map(r=>correction(r.target_period)?.corrected_forecast??null)],"#1B55DF","solid","circle"),
+    const labels = points.map(r=>label(r.period));
+    const priorName = (ko ? "직전 한은 " : "Prior BOK ") + releaseLabel(priorId);
+    const actualName = ko ? "실적" : "Actual";
+    const bokName = ko ? "한국은행" : "BOK";
+    const traces = [];
+    const line = (name:string, key:"actual"|"bok"|"corrected"|"prior", color:string, dash:string, symbol:string, size:number) => {
+      const values = points.map(p=>p[key]);
+      // Join the last actual visually, without inventing a forecast in its tooltip.
+      if (cut>0 && (key==="bok" || key==="corrected") && values[cut]!=null) {
+        shapes.push({type:"line",x0:cut-1,y0:points[cut-1].actual,x1:cut,y1:values[cut],
+          line:{color,dash,width:2.5},layer:"below"});
+      }
+      return {
+        x, y:values, name, mode:"lines+markers", connectgaps:false,
+        customdata: labels, hovertemplate: name+"  <b>"+(key==="actual"?"%{y:.2f}":"%{y:.1f}")+"%</b><extra></extra>",
+        line:{color,dash,width:key==="prior"?1.8:key==="actual"?2.8:2.5},
+        marker:{symbol,size:x.map(i=>i<cut ? (key==="actual" ? 5 : 0) : size),
+          color, line:{color:"#fff",width:key==="prior"?0:1.2}},
+      };
+    };
+    const tickStep = Math.max(1,Math.ceil(cut/(mobile?2:5)));
+    const show = x.filter(i=>focus || i===cut || i===x.length-1 || (i<cut-1 && i%tickStep===0));
+    const vals = points.flatMap(p=>[p.actual,p.bok,p.corrected,showPrior()?p.prior:null])
+      .filter((v):v is number=>v!=null);
+    const lo = Math.min(...vals), hi = Math.max(...vals);
+    const pad = Math.max((hi-lo)*.18, .15);
+    const selected = points.findIndex(p=>p.period===target.value);
+    const shapes:Row[] = [
+      {type:"rect",xref:"x",yref:"paper",x0:cut-.5,x1:points.length,y0:0,y1:1,fillcolor:"#f1f5ff",line:{width:0},layer:"below"},
+      {type:"line",xref:"x",yref:"paper",x0:cut-.5,x1:cut-.5,y0:0,y1:1,line:{color:"#9bb2d7",dash:"dot",width:1}},
     ];
-    const show=x.filter(i=>i===cut || i===x.length-1 || (i<cut-1 && i%Math.max(1,Math.ceil(cut/(mobile?3:6)))===0));
+    if (selected>=cut) shapes.push({type:"rect",xref:"x",yref:"paper",x0:selected-.45,x1:selected+.45,y0:0,y1:1,fillcolor:"#dfeaff",line:{width:0},layer:"below"});
+    if (showPrior()) traces.push(line(priorName,"prior","#74728d","dot","triangle-up",9));
+    traces.push(line(actualName,"actual","#203551","solid","square",12));
+    traces.push(line(bokName,"bok","#c35c12","dash","diamond",12));
+    traces.push(line(names[model],"corrected","#174ed3","solid","circle",8));
+    const annotations:Row[] = [];
+    for(const i of x) {
+      const p=points[i];
+      if (p.bok==null || p.corrected==null) continue;
+      const delta=p.corrected-p.bok;
+      if (delta!==0 && focus) shapes.push({type:"line",x0:i,x1:i,y0:p.bok,y1:p.corrected,
+        line:{color:"#849ecf",width:2},layer:"below"});
+      if(focus) annotations.push({
+        x:i, y:1.01, yref:"paper", yanchor:"bottom", showarrow:false,
+        text:"<b>"+signed(delta)+"</b>", font:{size:mobile?12:13,color:delta===0?"#4b617d":"#1349c9"},
+      });
+    }
+    if(focus && cut>0 && !mobile) annotations.push({x:cut-.55,xanchor:"right",y:1.01,yref:"paper",yanchor:"bottom",
+      showarrow:false,text:ko?"모형 보정폭":"Adjustment",font:{size:13,color:"#536782"}});
+    const compact = mobile && points.length>4;
+    const ticks = points.map(p=>p.period.slice(2,4)+(compact?"<br>":" ")+p.period.slice(4));
     const layout = {
-      ...plotLayout(""),showlegend:false,hovermode:"closest",margin:{l:38,r:18,t:14,b:38},
-      xaxis:{tickmode:"array",tickvals:show,ticktext:show.map(i=>ticks[i]),range:[-0.18,points.length-0.72],tickangle:0,showgrid:false,zeroline:false,tickfont:{size:mobile?11:13},fixedrange:false},
-      yaxis:{gridcolor:"#e3e9f1",tickformat:".1f",zerolinecolor:"#bac7d7",nticks:6,fixedrange:true,rangemode:"tozero"},
-      shapes:[{type:"rect",xref:"x",yref:"paper",x0:cut-.5,x1:points.length,y0:0,y1:1,fillcolor:"#edf3ff",line:{width:0},layer:"below"}],
-      annotations:[{x:cut-.5+(forecasts.length-.25)/2,xref:"x",y:.99,yref:"paper",text:ko?"전망":"Forecast",font:{size:12,color:"#355da9"},showarrow:false}],
+      ...plotLayout(""),showlegend:false,hovermode:"x unified",hoverdistance:30,
+      margin:{l:39,r:12,t:focus?32:12,b:compact?46:34},
+      xaxis:{tickmode:"array",tickvals:show,ticktext:show.map(i=>ticks[i]),range:[-.48,points.length-.52],tickangle:0,
+        showgrid:false,zeroline:false,tickfont:{size:mobile?12:13},fixedrange:false,showspikes:false},
+      yaxis:{gridcolor:"#d6e0f0",tickformat:".1f",zerolinecolor:"#bac7d7",nticks:6,fixedrange:true,
+        range:[lo-pad,hi+pad]},
+      shapes,annotations,
     };
     Plotly.react(chart,traces,layout,{...plotConfig,displayModeBar:false,scrollZoom:false});
   }
@@ -99,19 +148,44 @@ function renderHome(data: SiteData) {
     const focus = forecasts.find(r=>r.target_period===target.value) ?? forecasts[0];
     const estimate = correction(focus.target_period);
     const diff = estimate?.adjustment;
+    const value = actuals.get(focus.target_period);
+    const prior = previous.get(focus.target_period);
+    const pending = ko?"미발표":"Not released";
     set("focus",percent(estimate?.corrected_forecast));
-    set("diff",diff == null ? (ko?"보정치 없음":"Unavailable") : (diff>0?"+":"")+fmt(diff)+(ko?"%p":" pp"));
+    set("method-name",names[model]);
+    set("diff",diff == null ? (ko?"보정치 없음":"Not available") : signed(diff));
     set("original",percent(focus.bok_forecast));
-    set("horizon","h = "+focus.horizon_quarters);
+    set("revision-label",ko?"한은 직전 발표 대비":"BOK vs prior release");
+    set("revision",prior == null ? "—" : signed(focus.bok_forecast-prior));
+    set("realized",value == null ? pending : fmt(value,2)+"%");
+    one<HTMLElement>("[data-errors]")!.hidden = value == null || estimate?.corrected_forecast == null;
+    if(value!=null && estimate?.corrected_forecast!=null){
+      set("error-label",ko?"절대오차 · 한은 / "+names[model]:"Abs. error · BOK / "+names[model]);
+      set("error-pair",fmt(Math.abs(value-focus.bok_forecast),2)+" / "+fmt(Math.abs(value-estimate.corrected_forecast),2)+unit);
+    }
     set("series",names[model]);
+    const n = forecasts.filter(f=>actuals.has(f.target_period)).length;
+    set("realized-count",ko ? "실적 발표 "+n+" / "+forecasts.length+"개 반기" : "Actuals: "+n+" of "+forecasts.length+" periods");
+    set("adjust-col",names[model]+(ko?" 보정폭":" Δ"));
     methods.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.model===model)));
     all<HTMLElement>("[data-col]").forEach(th=>th.classList.toggle("chosen",th.dataset.col===model));
     tbody.replaceChildren();
     for (const f of forecasts) {
       const tr = document.createElement("tr");
-      tr.append(cell(label(f.target_period)),cell("h="+f.horizon_quarters),cell(fmt(f.bok_forecast)));
+      const period = f.target_period;
+      const actual = actuals.get(period);
+      const d = correction(period)?.adjustment;
+      const first = cell(label(period));
+      const horizon = document.createElement("small");
+      horizon.textContent="h="+f.horizon_quarters;
+      first.append(horizon);
+      const result = cell(actual==null?pending:fmt(actual,2));
+      result.className = actual==null ? "pending-col" : "actual-col";
+      const change = cell(d==null?"—":signed(d));
+      change.className=d==null||d===0?"flat-change":"model-change";
+      tr.append(first,result,cell(fmt(f.bok_forecast)),change);
       for(const m of ["ar1","me","sd_ar1","sd_me"]) {
-        const td = cell(fmt(correction(f.target_period,m)?.corrected_forecast));
+        const td = cell(fmt(correction(period,m)?.corrected_forecast));
         if(m===model) td.className="chosen";
         tr.append(td);
       }
@@ -123,6 +197,11 @@ function renderHome(data: SiteData) {
   function selectIssue(){
     forecasts=data.forecasts.filter(r=>String(r.release_id)===issue.value).sort((a,b)=>a.period_order-b.period_order);
     corrections=data.corrections.filter(r=>String(r.release_id)===issue.value);
+    priorId=ids[ids.indexOf(issue.value)+1]??"";
+    previous=new Map(data.forecasts.filter(r=>String(r.release_id)===priorId).map(r=>[r.target_period,r.bok_forecast]));
+    priorToggle.disabled=!forecasts.some(f=>previous.has(f.target_period));
+    one<HTMLElement>("[data-prior-key]")!.hidden=priorToggle.disabled;
+    set("prior-label",(ko?"직전 한은 전망 · ":"Prior BOK · ")+releaseLabel(priorId));
     const release=data.releases.find(r=>String(r.release_id)===issue.value);
     const source=one<HTMLAnchorElement>("[data-source-link]")!;
     source.hidden=!release?.page_url;
@@ -134,11 +213,21 @@ function renderHome(data: SiteData) {
     const issueName=issue.selectedOptions[0].text;
     set("latest-status",ko ? issueName+" 한국은행 경제전망 기준  ·  확정 실적 "+label(last)+"까지" : "BOK release "+issueName+"  ·  Actuals through "+label(last));
     target.replaceChildren();
-    const eligible=forecasts.filter(r=>r.horizon_quarters>=0 && r.horizon_quarters<=3);
-    for(const f of (eligible.length?eligible:forecasts)) target.append(option(f.target_period,label(f.target_period)));
+    for(const f of forecasts) target.append(option(f.target_period,label(f.target_period)));
+    const changed=forecasts.find(f=>Math.abs(correction(f.target_period)?.adjustment ?? 0)>0);
+    const withActual=forecasts.find(f=>actuals.has(f.target_period) && correction(f.target_period)?.corrected_forecast!=null);
+    const realizedChange=forecasts.find(f=>actuals.has(f.target_period) && Math.abs(correction(f.target_period)?.adjustment ?? 0)>0);
+    const defaultFocus=realizedChange ?? withActual ?? changed ?? forecasts[0];
+    target.value=defaultFocus.target_period;
     render();
   }
-  issue.addEventListener("change",selectIssue);
+  issue.addEventListener("change",()=>{
+    selectIssue();
+    const url=new URL(location.href);
+    url.searchParams.set("release",issue.value);
+    history.replaceState(null,"",url);
+  });
+  priorToggle.addEventListener("change",draw);
   target.addEventListener("change",render);
   methods.forEach(b=>b.addEventListener("click",()=>{model=b.dataset.model!;render()}));
   ranges.forEach(b=>b.addEventListener("click",()=>{
@@ -150,6 +239,7 @@ function renderHome(data: SiteData) {
 }
 
 function renderForecasts(data: SiteData) {
+  const actuals = actualByPeriod(data.actuals);
   addSelect('[data-filter="release"]', unique(data.forecasts, "release_id").sort().reverse(), releaseLabel);
   addSelect('[data-filter="target"]', unique(data.forecasts, "target_period").sort().reverse());
   addSelect('[data-filter="horizon"]', unique(data.forecasts, "horizon_quarters").sort((a, b) => +a - +b), (v) => `h=${v}`);
@@ -165,7 +255,7 @@ function renderForecasts(data: SiteData) {
     let rows = (method === "bok" ? bokOnly : explorerRows).filter((row) => (release === "all" || String(row.release_id) === release) && (target === "all" || row.target_period === target) && (horizon === "all" || String(row.horizon_quarters) === horizon) && (method === "all" || row.method === method));
     rows = rows.sort((a, b) => a.period_order - b.period_order || String(a.release_id).localeCompare(String(b.release_id)));
     const tbody = one<HTMLTableSectionElement>("[data-forecast-table]");
-    if (tbody) { tbody.replaceChildren(); rows.slice(-200).reverse().forEach((item) => { const tr = document.createElement("tr"); [releaseLabel(String(item.release_id)), item.target_period, `h=${item.horizon_quarters}`, names[item.method], fmt(item.bok_forecast), fmt(item.corrected_forecast), item.adjustment == null ? "—" : `${item.adjustment > 0 ? "+" : ""}${fmt(item.adjustment)}`, item.training_observations].forEach((v) => tr.append(cell(v))); tbody.append(tr); }); }
+    if (tbody) { tbody.replaceChildren(); rows.slice(-200).reverse().forEach((item) => { const tr = document.createElement("tr"); [releaseLabel(String(item.release_id)), item.target_period, `h=${item.horizon_quarters}`, names[item.method], fmt(item.bok_forecast), fmt(item.corrected_forecast), fmt(actuals.get(item.target_period)), item.adjustment == null ? "—" : `${item.adjustment > 0 ? "+" : ""}${fmt(item.adjustment)}`, item.training_observations].forEach((v) => tr.append(cell(v))); tbody.append(tr); }); }
     const chart = one<HTMLElement>('[data-chart="forecasts"]');
     if (!chart) return;
     const methods = method === "all" ? ["ar1", "me", "sd_ar1", "sd_me"] : method === "bok" ? [] : [method];
@@ -173,6 +263,14 @@ function renderForecasts(data: SiteData) {
     const bokByKey = new Map(rows.map((r) => [`${r.target_period} · ${releaseLabel(String(r.release_id))}`, r.bok_forecast]));
     const traces: any[] = [{ x: keys, y: keys.map((key) => bokByKey.get(key)), name: "BOK", mode: "markers", marker: { color: colors.bok, size: 7, symbol: "circle-open" } }];
     methods.forEach((m) => { const byKey = new Map(rows.filter((r) => r.method === m).map((r) => [`${r.target_period} · ${releaseLabel(String(r.release_id))}`, r.corrected_forecast])); traces.push({ x: keys, y: keys.map((key) => byKey.get(key) ?? null), name: names[m], mode: "lines+markers", line: { color: colors[m as keyof typeof colors], width: m === "ar1" ? 3 : 2 }, marker: { size: 7 } }); });
+    if (release !== "all") {
+      const outcomes = new Map(rows.map(r=>[r.target_period+" · "+releaseLabel(String(r.release_id)),actuals.get(r.target_period)??null]));
+      if ([...outcomes.values()].some(v=>v!=null)) traces.push({
+        x:keys, y:keys.map(k=>outcomes.get(k)), name:ko?"실적":"Actual",
+        mode:"lines+markers", marker:{color:"#203551",size:10,symbol:"square-open",line:{width:2}},
+        line:{color:"#203551",width:2}, connectgaps:false
+      });
+    }
     Plotly.react(chart, traces, { ...plotLayout(ko ? "전년동기대비, %" : "year-on-year, %"), xaxis: { ...plotLayout("").xaxis, type: "category" } }, plotConfig);
   };
   selects.forEach((select) => select.addEventListener("change", render)); render();

@@ -36,7 +36,8 @@ const labels = ko ? {
           <div class="panel-head">
             <h2>{ko ? "실적과 전망" : "Actuals and forecasts"}</h2>
             <div class="range" role="group" aria-label={ko ? "그래프 기간" : "Chart history"}>
-              {[3, 5, 10].map(n => <button data-years={n} aria-pressed={n === 5}>{n}{ko ? "년" : "Y"}</button>)}
+              <button data-years="0" aria-pressed="true">{ko ? "전망 구간" : "Focus"}</button>
+              {[3, 5, 10].map(n => <button data-years={n} aria-pressed="false">{n}{ko ? "년" : "Y"}</button>)}
             </div>
           </div>
           <div class="chart-key">
@@ -46,34 +47,45 @@ const labels = ko ? {
             <small>{ko ? "전년 동기 대비, %" : "Year-on-year, %"}</small>
           </div>
           <div class="chart" data-chart="latest" role="img" aria-label={ko ? "반기 소비자물가 실적과 한국은행 및 보정 전망" : "Half-year inflation with BOK and corrected projections"}></div>
+          <div class="chart-foot">
+            <label data-prior-key><input type="checkbox" data-prior-toggle /><i aria-hidden="true"></i><span data-prior-label></span></label>
+            <span data-realized-count></span>
+          </div>
         </article>
         <aside class="focus-panel">
           <div class="panel-head">
-            <h2>{ko ? "보정 전망" : "Corrected forecast"}</h2>
+            <h2>{ko ? "보정 전후" : "Correction"}</h2>
             <select data-target aria-label={ko ? "대상 반기" : "Target half"}></select>
           </div>
           <div class="methods" role="group" aria-label={ko ? "보정 방법" : "Correction method"}>
             {["AR(1)", "ME", "SD-AR(1)", "SD-ME"].map((m,i) => <button data-model={["ar1","me","sd_ar1","sd_me"][i]} aria-pressed={i===0}>{m}</button>)}
           </div>
-          <div class="result" aria-live="polite"><strong data-focus>—</strong><span data-diff></span></div>
+          <div class="result" aria-live="polite">
+            <div><span>{ko ? "한국은행" : "BOK"}</span><strong data-original>—</strong></div>
+            <svg width="27" height="18" viewBox="0 0 27 18" fill="none" aria-hidden="true"><path d="M1 9H25M17 1L25 9L17 17" stroke="currentColor" stroke-width="1.8"/></svg>
+            <div><span data-method-name></span><strong data-focus>—</strong></div>
+          </div>
           <div class="summary">
-            <div><span>{ko ? "한국은행 원 전망" : "BOK forecast"}</span><b data-original>—</b></div>
-            <div><span>{ko ? "전망 시계" : "Forecast horizon"}</span><b data-horizon>—</b></div>
+            <div><span>{ko ? "모형 보정폭" : "Model adjustment"}</span><b data-diff></b></div>
+            <div><span data-revision-label></span><b data-revision>—</b></div>
+            <div class="outcome"><span>{ko ? "실제 상승률" : "Actual inflation"}</span><b data-realized></b></div>
+            <div data-errors hidden><span data-error-label></span><b data-error-pair></b></div>
           </div>
           <a class="method-link" href={import.meta.env.BASE_URL + lang + "/method/"}>{ko ? "보정 방법 알아보기" : "How corrections work"}</a>
         </aside>
       </div>
       <article class="panel wide results">
         <div class="panel-head">
-          <h2>{ko ? "반기별 전망 비교" : "Half-year projections"}</h2>
+          <h2>{ko ? "반기별 전망과 실적" : "Forecasts and outcomes"}</h2>
           <a data-source-link target="_blank" rel="noopener noreferrer">{ko ? "한국은행 원문" : "BOK source"}</a>
         </div>
         <div class="table-wrap" tabindex="0" role="region" aria-label={ko ? "반기별 비교표" : "Forecast table"}>
-          <table><thead><tr><th>{labels.target}</th><th>{labels.horizon}</th><th>{ko ? "한국은행" : "BOK"}</th>
+          <table><thead><tr><th>{labels.target}</th><th class="actual-col">{ko ? "실적" : "Actual"}</th><th>{ko ? "한국은행" : "BOK"}</th>
+          <th data-adjust-col>{ko ? "보정폭" : "Adjustment"}</th>
           {["AR(1)", "ME", "SD-AR(1)", "SD-ME"].map((m,i)=><th data-col={["ar1","me","sd_ar1","sd_me"][i]}>{m}</th>)}</tr></thead>
           <tbody data-latest-table></tbody></table>
         </div>
-        <div class="table-note"><span>{ko ? "단위는 전년 동기 대비 %. h=4 이상은 보정하지 않습니다." : "Year-on-year %. No correction is applied at h ≥ 4."}</span><span data-review></span></div>
+        <div class="table-note"><span>{ko ? "전년 동기 대비 %. 보정폭은 선택한 모형의 보정치에서 한은 전망을 뺀 값입니다. h≥4는 보정하지 않습니다." : "Year-on-year %. Adjustment = selected model − BOK. No correction at h ≥ 4."}</span><span data-review></span></div>
       </article>
       <div class="overview-meta"><span>{ko ? "자료: 한국은행 경제전망 · 국가데이터처 소비자물가지수" : "Sources: BOK Economic Outlook · National CPI"}</span><a href={import.meta.env.BASE_URL+lang+"/performance/"}>{ko ? "과거 예측 성과 비교" : "Compare historical performance"}</a></div>
     </>
@@ -89,7 +101,7 @@ const labels = ko ? {
         <a class="button secondary" data-download="forecasts">{labels.download}</a>
       </div>
       <div class="panel wide"><div class="panel-head"><div><h2>{ko ? "원 전망과 실시간 보정" : "Original and real-time corrected"}</h2></div></div><div class="chart tall" data-chart="forecasts"></div></div>
-      <div class="panel wide"><div class="table-wrap"><table><thead><tr><th>{labels.release}</th><th>{labels.target}</th><th>{labels.horizon}</th><th>{labels.method}</th><th>BOK</th><th>{ko ? "보정치" : "Corrected"}</th><th>{ko ? "조정폭" : "Adjustment"}</th><th>{ko ? "표본" : "Training n"}</th></tr></thead><tbody data-forecast-table></tbody></table></div></div>
+      <div class="panel wide"><div class="table-wrap"><table><thead><tr><th>{labels.release}</th><th>{labels.target}</th><th>{labels.horizon}</th><th>{labels.method}</th><th>BOK</th><th>{ko ? "보정치" : "Corrected"}</th><th>{ko ? "실적" : "Actual"}</th><th>{ko ? "조정폭" : "Adjustment"}</th><th>{ko ? "표본" : "Training n"}</th></tr></thead><tbody data-forecast-table></tbody></table></div></div>
     </>
   )}
 
