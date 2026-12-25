@@ -51,7 +51,7 @@ const labels = ko ? {
       </div>
       <div class="metric-grid" data-performance-metrics></div>
       <div class="panel chart-panel"><div class="panel-head"><div><span class="eyebrow">CUMULATIVE RRMSFE</span><h2>{ko ? "한국은행 대비 누적 RMSE" : "Cumulative RMSE relative to BOK"}</h2></div></div><div class="chart tall" data-chart="performance"></div></div>
-      <div class="panel note-panel"><span class="eyebrow">INTERPRETATION</span><h2>RRMSFE &lt; 1</h2><p>{ko ? "1보다 작을수록 같은 관측치에서 보정 전망의 RMSE가 한국은행 원 전망보다 낮습니다. 표본 수가 작은 구간은 함께 표시된 n을 확인하세요." : "Values below one mean the corrected forecast has lower RMSE than the BOK forecast on the same observations. Check n when the evaluation sample is short."}</p></div>
+      <div class="panel note-panel"><span class="eyebrow">INTERPRETATION</span><h2>RRMSFE &lt; 1</h2><p>{ko ? "1보다 작으면 보정 전망의 RMSE가 한국은행 원 전망보다 낮습니다. 각 시계에서 실적과 네 방법의 전망이 모두 있는 반기만 한 번씩 평가합니다. n은 해당 반기 수입니다." : "Below one, the corrected forecast has a lower RMSE than the BOK forecast. For each horizon, n counts distinct half-years with an actual outcome and all four corrections available."}</p></div>
       <div class="panel wide"><div class="table-wrap"><table><thead><tr><th>{labels.horizon}</th><th>{labels.method}</th><th>n</th><th>RMSE</th><th>MAE</th><th>{ko ? "평균오차" : "Mean error"}</th><th>RRMSFE</th></tr></thead><tbody data-performance-table></tbody></table></div></div>
     </>
   )}

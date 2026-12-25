@@ -31,6 +31,22 @@ def test_only_paper_horizons_are_corrected(root):
     assert not corrections.empty
 
 
+def test_scores_use_distinct_common_pre_realization_issues(root):
+    folder = root / "data" / "processed"
+    df = pd.read_csv(folder / "corrections.csv", dtype={"release_id": str})
+    scored = df[df.in_common_sample]
+    keys = ["target_period", "horizon_quarters"]
+    assert not scored.duplicated(keys + ["method"]).any()
+    assert scored.groupby(keys).method.nunique().eq(4).all()
+    assert scored.groupby(keys).release_id.nunique().eq(1).all()
+    sample = scored[(scored.target_period == "2015H1") & (scored.horizon_quarters == 0)]
+    assert set(sample.release_id) == {"201504"}
+    scores = pd.read_csv(folder / "performance.csv")
+    by_period = scores.groupby(["vintage_type", "horizon_quarters", "evaluation_end"])
+    assert by_period.size().eq(4).all()
+    assert by_period.n.nunique().eq(1).all()
+
+
 def test_generated_legacy_sheet_roundtrips(root):
     original = pd.read_csv(root / "data" / "processed" / "forecasts.csv", dtype={"release_id": str})
     restored, _, _ = migrate_legacy_workbook(root / "data" / "processed" / "bokForecast.xlsx")

@@ -160,9 +160,9 @@ function renderPerformance(data: SiteData) {
     const vintage = one<HTMLSelectElement>('[data-filter="vintage"]')?.value || "historical_latest";
     const actualColumn = vintage === "first_release" ? "actual_first_release" : "actual_latest";
     const actuals = new Map<string, number>(data.actuals.filter((row) => row[actualColumn] != null).map((row) => [String(row.target_period), Number(row[actualColumn])]));
-    const computed = cumulative(data.corrections, actuals, start, end);
+    const computed = cumulative(data.corrections.filter(row => row.in_common_sample), actuals, start, end);
     const history = computed.filter((r) => (horizon === "all" || String(r.horizon_quarters) === horizon));
-    const snapshot = history.filter((r) => r.evaluation_end === end);
+    const snapshot = [...new Map(history.map(r => [`${r.horizon_quarters}:${r.method}`, r])).values()];
     const tbody = one<HTMLTableSectionElement>("[data-performance-table]");
     if (tbody) { tbody.replaceChildren(); snapshot.sort((a, b) => a.horizon_quarters - b.horizon_quarters || a.method.localeCompare(b.method)).forEach((item) => { const tr = document.createElement("tr"); [`h=${item.horizon_quarters}`, names[item.method], item.n, fmt(item.rmse, 3), fmt(item.mae, 3), fmt(item.mean_error, 3), fmt(item.rrmsfe, 3)].forEach((v) => tr.append(cell(v))); tbody.append(tr); }); }
     const metrics = one<HTMLElement>("[data-performance-metrics]");

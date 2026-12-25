@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from .schema import inflation_target, period_order, release_date
+from .schema import actual_available_date, inflation_target, period_order, release_date
 
 METHODS = ("ar1", "me", "sd_ar1", "sd_me")
 MODEL_VERSION = "seong-lee-2025-replication-exact-v1"
@@ -389,7 +389,21 @@ def compute_corrections(forecasts: pd.DataFrame, actuals_frame: pd.DataFrame) ->
                     "model_version": MODEL_VERSION,
                 }
             )
-    return pd.DataFrame(rows)
+    corrections = pd.DataFrame(rows)
+    # Keep every original vintage in the explorer, but score at most one
+    # pre-realization issue for each target/horizon, shared by all methods.
+    keys = ["target_period", "horizon_quarters"]
+    issue = keys + ["release_id"]
+    eligible = corrections[
+        (corrections.release_id.map(release_date) < corrections.target_period.map(actual_available_date))
+        & corrections.corrected_forecast.notna()
+    ]
+    counts = eligible.groupby(issue, as_index=False)["method"].nunique()
+    shared = counts[counts.method == len(METHODS)].sort_values("release_id").drop_duplicates(keys, keep="last")
+    corrections["in_common_sample"] = pd.MultiIndex.from_frame(corrections[issue]).isin(
+        pd.MultiIndex.from_frame(shared[issue])
+    )
+    return corrections
 
 
 def compute_performance(
@@ -405,7 +419,7 @@ def compute_performance(
         vintages.append(("actual_first_release", "first_release"))
     for actual_column, vintage_type in vintages:
         actuals = _actual_map(actuals_frame, actual_column)
-        source = corrections.copy()
+        source = corrections[corrections["in_common_sample"]].copy()
         source["actual"] = source["target_period"].map(actuals)
         source = source[(source["period_order"] >= start_order) & source["actual"].notna()]
         for (horizon, method), group in source.groupby(["horizon_quarters", "method"]):
