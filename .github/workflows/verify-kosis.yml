@@ -52,20 +52,17 @@ jobs:
               return result
           def safe(s):
               return re.sub(r'[^A-Za-z0-9가-힣_ .(),=＝년%/·-]','',str(s))[:84]
-          results=query("statisticsSearch.do",searchNm="소비자물가지수",orgId="101",startCount=1,resultCount=40,sort="RANK")
-          print("CPI_DIAG results=%d" % len(results))
-          seen=set()
-          for row in results:
-              tid=safe(row.get("TBL_ID",""))
-              name=safe(row.get("TBL_NM",""))
-              if tid in seen or not re.fullmatch('DT_[A-Za-z0-9_]{2,28}',tid) or "소비자물가" not in name: continue
-              seen.add(tid)
-              print("CPI_TABLE",tid,name,safe(row.get("PRD_END","")))
-              if len(seen)>14: break
-              if "소비자물가지수" in name and len(seen)<=4:
-                  sample=query("Param/statisticsParameterData.do",orgId="101",tblId=tid,itmId="ALL",objL1="ALL",prdSe="M",newEstPrdCnt=1)
-                  if sample:
-                      national=[s for s in sample if s.get("C1_NM")=="전국"]
-                      for s in (national or sample)[:2]:
-                          print("CPI_ITEM",tid,*[safe(s.get(f,"")) for f in ("PRD_DE","ITM_ID","ITM_NM","C1","C1_NM","C2","C2_NM","UNIT_NM","DT")])
+          tid="DT_1M25003"
+          sample=query("Param/statisticsParameterData.do",orgId="101",tblId=tid,itmId="ALL",objL1="ALL",prdSe="M",newEstPrdCnt=1)
+          if sample:
+              national=[s for s in sample if s.get("C1_NM")=="전국"]
+              print("CPI_DIAG national_rows=%d" % len(national))
+              for s in (national or sample)[:4]:
+                  print("CPI_ITEM",tid,*[safe(s.get(f,"")) for f in ("PRD_DE","ITM_ID","ITM_NM","C1","C1_NM","C2","C2_NM","UNIT_NM","DT")])
+              if len(national)==1:
+                  s=national[0]
+                  rows=query("Param/statisticsParameterData.do",orgId='101',tblId=tid,itmId=s['ITM_ID'],objL1=s['C1'],prdSe='M',startPrdDe='202301',endPrdDe='202612')
+                  for item in sorted(rows,key=lambda r:r["PRD_DE"]):
+                      if item.get("C1_NM")=="전국" and item.get("ITM_ID")==s["ITM_ID"]:
+                          print("CPI_ITEM",tid,safe(item["PRD_DE"]),safe(item["DT"]))
           PY
