@@ -1,5 +1,6 @@
 ---
 import type { Language, Section } from "../content";
+const version = import.meta.env.PUBLIC_DATA_VERSION;
 interface Props { lang: Language; section: Section }
 const { lang, section } = Astro.props;
 const ko = lang === "ko";
@@ -11,7 +12,7 @@ const labels = ko ? {
   all: "All", download: "Download CSV", source: "Official source", verified: "Source verified", pending: "Provisional path to date",
 };
 ---
-<section class="data-view" data-dashboard data-lang={lang} data-section={section} data-base={import.meta.env.BASE_URL}>
+<section class="data-view" data-dashboard data-lang={lang} data-section={section} data-base={import.meta.env.BASE_URL} data-version={version}>
   {section === "home" && (
     <>
       <div class="status-line"><span class="pulse"></span><span data-latest-status>{ko ? "검증 데이터 불러오는 중" : "Loading verified data"}</span><span data-generated></span></div>

@@ -8,6 +8,7 @@ if (!root) throw new Error("Dashboard root not found");
 const lang = root.dataset.lang || "ko";
 const section = root.dataset.section || "home";
 const base = root.dataset.base || "/";
+const resource = (path: string) => `${base}${path}?v=${root.dataset.version}`;
 const ko = lang === "ko";
 const colors = { bok: "#a8b5bd", ar1: "#ff735d", me: "#2fc7c2", sd_ar1: "#f3bd4d", sd_me: "#9c8ce8" };
 const names: Record<string, string> = { bok: "BOK", ar1: "AR(1)", me: "ME", sd_ar1: "SD-AR(1)", sd_me: "SD-ME" };
@@ -39,10 +40,10 @@ function addSelect(selector: string, values: string[], labels?: (value: string) 
 
 function setDownloads() {
   all<HTMLAnchorElement>("[data-download]").forEach((anchor) => {
-    anchor.href = `${base}data/${anchor.dataset.download}.csv`;
+    anchor.href = resource(`data/${anchor.dataset.download}.csv`);
     anchor.download = `${anchor.dataset.download}.csv`;
   });
-  all<HTMLAnchorElement>("[data-endpoint]").forEach((anchor) => anchor.href = `${base}${anchor.dataset.endpoint}`);
+  all<HTMLAnchorElement>("[data-endpoint]").forEach((anchor) => anchor.href = resource(anchor.dataset.endpoint!));
 }
 
 function renderHome(data: SiteData) {
@@ -97,14 +98,14 @@ function renderForecasts(data: SiteData) {
   addSelect('[data-filter="horizon"]', unique(data.forecasts, "horizon_quarters").sort((a, b) => +a - +b), (v) => `h=${v}`);
   addSelect('[data-filter="method"]', ["ar1", "me", "sd_ar1", "sd_me", "bok"], (v) => v === "bok" ? (ko ? "BOK 원 전망만" : "BOK only") : names[v]);
   const selects = all<HTMLSelectElement>("[data-filter]");
-  const bokOnly: Row[] = data.forecasts.filter((row) => Number(row.horizon_quarters) >= 4).map((row): Row => ({
+  const bokOnly: Row[] = data.forecasts.map((row): Row => ({
     ...row, method: "bok", corrected_forecast: null, adjustment: null, training_observations: null,
   }));
-  const explorerRows: Row[] = [...data.corrections, ...bokOnly];
+  const explorerRows: Row[] = [...data.corrections, ...bokOnly.filter(row => Number(row.horizon_quarters) >= 4)];
   const render = () => {
     const value = (name: string) => one<HTMLSelectElement>(`[data-filter="${name}"]`)?.value || "all";
     const release = value("release"), target = value("target"), horizon = value("horizon"), method = value("method");
-    let rows = explorerRows.filter((row) => (release === "all" || String(row.release_id) === release) && (target === "all" || row.target_period === target) && (horizon === "all" || String(row.horizon_quarters) === horizon) && (method === "all" || row.method === method));
+    let rows = (method === "bok" ? bokOnly : explorerRows).filter((row) => (release === "all" || String(row.release_id) === release) && (target === "all" || row.target_period === target) && (horizon === "all" || String(row.horizon_quarters) === horizon) && (method === "all" || row.method === method));
     rows = rows.sort((a, b) => a.period_order - b.period_order || String(a.release_id).localeCompare(String(b.release_id)));
     const tbody = one<HTMLTableSectionElement>("[data-forecast-table]");
     if (tbody) { tbody.replaceChildren(); rows.slice(-200).reverse().forEach((item) => { const tr = document.createElement("tr"); [releaseLabel(String(item.release_id)), item.target_period, `h=${item.horizon_quarters}`, names[item.method], fmt(item.bok_forecast), fmt(item.corrected_forecast), item.adjustment == null ? "—" : `${item.adjustment > 0 ? "+" : ""}${fmt(item.adjustment)}`, item.training_observations].forEach((v) => tr.append(cell(v))); tbody.append(tr); }); }
@@ -197,7 +198,7 @@ function renderData(data: SiteData) {
 
 async function main() {
   setDownloads();
-  const response = await fetch(`${base}data/site.json`);
+  const response = await fetch(resource("data/site.json"));
   if (!response.ok) throw new Error(`Data request failed: ${response.status}`);
   const data = await response.json() as SiteData;
   if (section === "home") renderHome(data);
