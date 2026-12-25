@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this dashboard or derived dataset, please cite the paper and this software release."
+title: "BOK Forecast Lab"
+type: software
+authors:
+  - family-names: Seong
+    given-names: Eunkyu
+  - family-names: Lee
+    given-names: Seojeong
+repository-code: "https://github.com/EK-Seong/BoK_Forecast"
+url: "https://ek-seong.github.io/BoK_Forecast/"
+license: MIT
+version: 0.1.0
+date-released: 2026-07-13
+preferred-citation:
+  type: article
+  title: "Are the Bank of Korea's Inflation Forecasts Biased Toward the Target?"
+  authors:
+    - family-names: Seong
+      given-names: Eunkyu
+    - family-names: Lee
+      given-names: Seojeong
+  journal: "Journal of Forecasting"
+  year: 2025

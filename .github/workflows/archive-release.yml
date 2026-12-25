@@ -1,0 +1,30 @@
+name: Archive a data release
+
+on:
+  push:
+    tags: ["outlook-*", "actual-*", "v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - run: pip install . && python -m bok_forecast build --root .
+      - run: npm ci && npm run build
+      - name: Create restorable static and data archives
+        run: |
+          zip -qr "site-${GITHUB_REF_NAME}.zip" dist
+          zip -qr "data-${GITHUB_REF_NAME}.zip" data/processed data/manual_backfill.csv data/cpi_vintages.csv
+      - name: Create GitHub Release (Zenodo archives linked releases)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "site-${GITHUB_REF_NAME}.zip" "data-${GITHUB_REF_NAME}.zip" public/downloads/bokForecast.xlsx --generate-notes

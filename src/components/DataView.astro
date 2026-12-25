@@ -1,0 +1,85 @@
+---
+import type { Language, Section } from "../content";
+interface Props { lang: Language; section: Section }
+const { lang, section } = Astro.props;
+const ko = lang === "ko";
+const labels = ko ? {
+  release: "발표", target: "대상 반기", horizon: "시계", method: "방법", period: "평가 종료", vintage: "실적 빈티지",
+  all: "전체", download: "CSV 다운로드", source: "공식 원문", verified: "원문 검토 완료", pending: "현재까지의 잠정 경로",
+} : {
+  release: "Release", target: "Target half", horizon: "Horizon", method: "Method", period: "Evaluation end", vintage: "Outcome vintage",
+  all: "All", download: "Download CSV", source: "Official source", verified: "Source verified", pending: "Provisional path to date",
+};
+---
+<section class="data-view" data-dashboard data-lang={lang} data-section={section} data-base={import.meta.env.BASE_URL}>
+  {section === "home" && (
+    <>
+      <div class="status-line"><span class="pulse"></span><span data-latest-status>{ko ? "검증 데이터 불러오는 중" : "Loading verified data"}</span><span data-generated></span></div>
+      <div class="metric-grid" data-latest-metrics></div>
+      <div class="panel wide">
+        <div class="panel-head"><div><span class="eyebrow">{ko ? "LATEST RELEASE" : "LATEST RELEASE"}</span><h2>{ko ? "한국은행과 보정 전망" : "BOK and corrected forecasts"}</h2></div><a data-source-link>{labels.source} ↗</a></div>
+        <div class="table-wrap"><table><thead><tr><th>{labels.target}</th><th>{labels.horizon}</th><th>BOK</th><th>AR(1)</th><th>ME</th><th>SD-AR(1)</th><th>SD-ME</th></tr></thead><tbody data-latest-table></tbody></table></div>
+      </div>
+      <div class="panel chart-panel"><div class="panel-head"><div><span class="eyebrow">VINTAGE PATH</span><h2>{ko ? "최근 전망 경로" : "Recent forecast path"}</h2></div></div><div class="chart" data-chart="latest"></div></div>
+      <aside class="panel note-panel"><span class="eyebrow">READING THE TABLE</span><h2>{ko ? "조정폭은 예측오차의 신호입니다" : "Adjustments reflect signals in forecast errors"}</h2><p>{ko ? "양(+)의 조정은 과거 정보가 원 전망의 상향 보정을 시사한다는 뜻입니다. 표시는 소수점 첫째 자리지만 계산은 반올림 전 수치로 평가합니다." : "A positive adjustment means the historical information set suggests raising the BOK forecast. Displayed values are rounded to one decimal; evaluation uses unrounded outcomes."}</p></aside>
+    </>
+  )}
+
+  {section === "forecasts" && (
+    <>
+      <div class="filters panel">
+        <label>{labels.release}<select data-filter="release"><option value="all">{labels.all}</option></select></label>
+        <label>{labels.target}<select data-filter="target"><option value="all">{labels.all}</option></select></label>
+        <label>{labels.horizon}<select data-filter="horizon"><option value="all">{labels.all}</option></select></label>
+        <label>{labels.method}<select data-filter="method"><option value="all">{labels.all}</option></select></label>
+        <a class="button secondary" data-download="forecasts">{labels.download}</a>
+      </div>
+      <div class="panel wide"><div class="panel-head"><div><span class="eyebrow">FORECAST VINTAGES</span><h2>{ko ? "원 전망과 실시간 보정" : "Original and real-time corrected"}</h2></div></div><div class="chart tall" data-chart="forecasts"></div></div>
+      <div class="panel wide"><div class="table-wrap"><table><thead><tr><th>{labels.release}</th><th>{labels.target}</th><th>{labels.horizon}</th><th>{labels.method}</th><th>BOK</th><th>{ko ? "보정치" : "Corrected"}</th><th>{ko ? "조정폭" : "Adjustment"}</th><th>{ko ? "표본" : "Training n"}</th></tr></thead><tbody data-forecast-table></tbody></table></div></div>
+    </>
+  )}
+
+  {section === "performance" && (
+    <>
+      <div class="filters panel">
+        <label>{labels.horizon}<select data-filter="horizon"><option value="all">{labels.all}</option></select></label>
+        <label>{ko ? "기간" : "Sample"}<select data-filter="sample"><option value="full">{ko ? "전체 (2012H1–)" : "Full (2012H1–)"}</option><option value="pre">{ko ? "코로나 이전" : "Pre-COVID"}</option><option value="post">{ko ? "코로나 이후" : "Post-COVID"}</option><option value="custom">{ko ? "사용자 지정" : "Custom"}</option></select></label>
+        <label>{ko ? "시작" : "Start"}<select data-filter="start"></select></label>
+        <label>{labels.period}<select data-filter="end"></select></label>
+        <label>{labels.vintage}<select data-filter="vintage"><option value="historical_latest">{ko ? "논문 비교용 최신 공식치" : "Latest official (paper comparable)"}</option><option value="first_release">{ko ? "최초 발표" : "First release"}</option></select></label>
+        <a class="button secondary" data-download="performance">{labels.download}</a>
+      </div>
+      <div class="metric-grid" data-performance-metrics></div>
+      <div class="panel chart-panel"><div class="panel-head"><div><span class="eyebrow">CUMULATIVE RRMSFE</span><h2>{ko ? "한국은행 대비 누적 RMSE" : "Cumulative RMSE relative to BOK"}</h2></div></div><div class="chart tall" data-chart="performance"></div></div>
+      <div class="panel note-panel"><span class="eyebrow">INTERPRETATION</span><h2>RRMSFE &lt; 1</h2><p>{ko ? "1보다 작을수록 같은 관측치에서 보정 전망의 RMSE가 한국은행 원 전망보다 낮습니다. 표본 수가 작은 구간은 함께 표시된 n을 확인하세요." : "Values below one mean the corrected forecast has lower RMSE than the BOK forecast on the same observations. Check n when the evaluation sample is short."}</p></div>
+      <div class="panel wide"><div class="table-wrap"><table><thead><tr><th>{labels.horizon}</th><th>{labels.method}</th><th>n</th><th>RMSE</th><th>MAE</th><th>{ko ? "평균오차" : "Mean error"}</th><th>RRMSFE</th></tr></thead><tbody data-performance-table></tbody></table></div></div>
+    </>
+  )}
+
+  {section === "method" && (
+    <div class="method-grid">
+      <article class="panel method-lead"><span class="step">01</span><span class="eyebrow">FORECAST ERROR</span><h2>e<sub>t|t−h</sub> = π<sub>t</sub> − f<sup>BOK</sup><sub>t|t−h</sub></h2><p>{ko ? "실적에서 한국은행 전망을 뺀 값을 예측오차로 정의합니다. 따라서 양의 예측오차 신호는 전망을 위로 조정합니다." : "Forecast error is actual inflation minus the BOK forecast. A positive predicted error therefore raises the published forecast."}</p></article>
+      <article class="panel"><span class="step">02</span><h3>AR(1) · {ko ? "대표값" : "default"}</h3><p>{ko ? "상수항 없는 AR(1)을 시계별 expanding window(최대 50개)로 재추정합니다." : "A no-intercept AR(1) is re-estimated by horizon on an expanding window capped at 50 observations."}</p><code>f* = fᴮᴼᴷ + ρ̂ₕ eₜ₋₁</code></article>
+      <article class="panel"><span class="step">03</span><h3>ME</h3><p>{ko ? "최근 평균오차를 더합니다. 창 길이 1–50은 당시 이용 가능한 검증표본의 RMSE로 고릅니다." : "Adds a recent mean error. Window length 1–50 minimizes RMSE on the validation sample then available."}</p><code>f* = fᴮᴼᴷ + mean(e, ŵ)</code></article>
+      <article class="panel"><span class="step">04</span><h3>SD-AR(1) · SD-ME</h3><p>{ko ? "전망 당시 관측 가능한 물가가 목표 이하인지에 따라 계수 또는 평균오차가 달라집니다." : "Coefficients or mean errors vary with whether inflation observable at the forecast origin was at or below target."}</p><code>Iₜ = 1[π observed ≤ target]</code></article>
+      <article class="panel scope"><span class="eyebrow">OFFICIAL SCOPE</span><h2>h = 0, 1, 2, 3</h2><p>{ko ? "논문이 평가한 네 시계만 보정합니다. h≥4는 한국은행 원 전망을 그대로 보여줍니다. 반기 실적은 6개월 CPI 합계를 전년 동기 6개월 합계와 비교합니다." : "Corrections are limited to the four horizons evaluated in the paper. For h≥4 only the BOK forecast is shown. Half-year inflation compares the sum of six monthly CPI indices with the same six months a year earlier."}</p></article>
+      <article class="panel warning"><span class="eyebrow">LIMITS</span><h2>{ko ? "보정은 새 정보가 아닌 과거 오차 패턴을 사용합니다" : "Corrections use error patterns, not new macro information"}</h2><p>{ko ? "구조변화 시 이 패턴은 약해질 수 있습니다. 상태의존 추정도 작은 표본에서 불안정할 수 있어 원 전망과 표본 수를 항상 함께 제공합니다. 현재 replication-exact-v1은 공개 복제 ZIP과의 셀 단위 일치를 위해 그 호출부의 h=0 ME가 cpi1 전망 벡터를 쓰는 동작도 보존합니다." : "Patterns may weaken after structural change, and state-dependent estimates can be unstable in small samples. We always show the original forecast and training sample size. For cell-level parity with the public archive, replication-exact-v1 also preserves its h=0 ME driver behavior of passing the cpi1 forecast vector."}</p></article>
+    </div>
+  )}
+
+  {section === "data" && (
+    <>
+      <div class="status-grid" data-status-cards></div>
+      <div class="panel wide"><div class="panel-head"><div><span class="eyebrow">PUBLIC INTERFACE</span><h2>{ko ? "고정 데이터 주소" : "Stable data endpoints"}</h2></div></div><div class="endpoint-list">
+        <a data-endpoint="data/latest.json"><code>/data/latest.json</code><span>{ko ? "최신 발표와 보정" : "Latest release and corrections"}</span></a>
+        <a data-endpoint="data/forecasts.csv"><code>/data/forecasts.csv</code><span>{ko ? "모든 전망 빈티지" : "All forecast vintages"}</span></a>
+        <a data-endpoint="data/performance.csv"><code>/data/performance.csv</code><span>{ko ? "누적 성과 지표" : "Cumulative performance metrics"}</span></a>
+        <a data-endpoint="downloads/bokForecast.xlsx"><code>/downloads/bokForecast.xlsx</code><span>{ko ? "재생성 Excel" : "Regenerated workbook"}</span></a>
+      </div></div>
+      <div class="panel chart-panel"><div class="panel-head"><div><span class="eyebrow">RELEASE LEDGER</span><h2>{ko ? "수집·검토 이력" : "Collection and review ledger"}</h2></div></div><div class="table-wrap"><table><thead><tr><th>{labels.release}</th><th>{ko ? "상태" : "Status"}</th><th>SHA-256</th><th>{ko ? "원문" : "Source"}</th></tr></thead><tbody data-release-table></tbody></table></div></div>
+      <aside class="panel note-panel"><span class="eyebrow">SINGLE SOURCE OF TRUTH</span><h2>CSV → Python → JSON / Excel / Site</h2><p>{ko ? "원본 PDF는 재배포하지 않습니다. 공식 URL, 파일 해시, 페이지와 표 출처만 저장하여 어느 값이 어디서 왔는지 재현할 수 있습니다." : "Original PDFs are not redistributed. Official URLs, file hashes, page and table references preserve provenance for every extracted value."}</p></aside>
+    </>
+  )}
+</section>
+
+{section !== "method" && <script src="../scripts/dashboard.ts"></script>}

@@ -1,0 +1,74 @@
+name: Monitor Bank of Korea outlooks
+
+on:
+  schedule:
+    - cron: "10 0 * * *"             # daily, 09:10 KST
+    - cron: "0 * 20-29 2,5,8,11 *"  # hourly near scheduled outlook releases
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Skip while another outlook review is open
+        id: pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(gh pr list --state open --search 'BOK outlook review in:title' --json number --jq length)
+          echo "open=$([ "$count" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Extract new official PDF and render review evidence
+        if: steps.pending.outputs.open != 'true'
+        run: |
+          pip install .
+          python -m bok_forecast monitor-bok --root .
+      - name: Attach cited table page and extraction JSON for reviewers
+        if: steps.pending.outputs.open != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: bok-review-evidence
+          path: data/review
+          retention-days: 30
+          if-no-files-found: ignore
+      - name: Test proposed data
+        if: steps.pending.outputs.open != 'true'
+        run: |
+          pip install ".[dev]"
+          python -m bok_forecast build --root .
+          pytest -q
+      - name: Open verification PR
+        if: steps.pending.outputs.open != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet; then exit 0; fi
+          branch="automation/bok-${GITHUB_RUN_ID}"
+          git config user.name "bok-forecast-bot"
+          git config user.email "bok-forecast-bot@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add data/manual_backfill.csv
+          git commit -m "data: add newly released BOK outlook"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" --title "BOK outlook review: verify extracted CPI forecasts" --body "Download the bok-review-evidence artifact from workflow run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} and compare its cited page PNG/JSON with the linked official PDF. CI includes MATLAB parity and no-future-leakage tests. Merging this PR authorizes publication."
+      - name: Open failure issue without changing public data
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(gh issue list --state open --search 'BOK extraction failed in:title' --json number --jq length)
+          if [ "$count" -eq 0 ]; then
+            gh issue create --title "BOK extraction failed" --body "Public data were not changed. Inspect workflow run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}."
+          fi

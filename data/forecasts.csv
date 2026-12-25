@@ -1,0 +1,223 @@
+release_id,release_date,target_period,period_order,issue_order,horizon_quarters,bok_forecast,source_page_url,source_pdf_url,source_pdf_page,source_table,review_status
+199904,1999-04-01,1999H1,3998,2,0,1.2,,,,legacy cpi sheet,migrated
+199904,1999-04-01,1999H2,3999,2,2,3.5,,,,legacy cpi sheet,migrated
+199907,1999-07-01,1999H2,3999,1,1,1.3,,,,legacy cpi sheet,migrated
+199910,1999-10-01,1999H2,3999,2,0,1.0,,,,legacy cpi sheet,migrated
+200007,2000-07-01,2000H2,4001,1,1,2.8,,,,legacy cpi sheet,migrated
+200012,2000-12-01,2000H2,4001,2,0,4.0,,,,legacy cpi sheet,migrated
+200106,2001-06-01,2001H1,4002,2,0,4.7,,,,legacy cpi sheet,migrated
+200106,2001-06-01,2001H2,4003,2,2,4.1,,,,legacy cpi sheet,migrated
+200112,2001-12-01,2001H2,4003,2,0,3.7,,,,legacy cpi sheet,migrated
+200112,2001-12-01,2002H1,4004,2,2,2.7,,,,legacy cpi sheet,migrated
+200112,2001-12-01,2002H2,4005,2,4,3.3,,,,legacy cpi sheet,migrated
+200204,2002-04-01,2002H1,4004,2,0,2.6,,,,legacy cpi sheet,migrated
+200204,2002-04-01,2002H2,4005,2,2,3.6,,,,legacy cpi sheet,migrated
+200207,2002-07-01,2002H2,4005,1,1,4.4,,,,legacy cpi sheet,migrated
+200212,2002-12-01,2002H2,4005,2,0,2.9,,,,legacy cpi sheet,migrated
+200212,2002-12-01,2003H1,4006,2,2,3.5,,,,legacy cpi sheet,migrated
+200212,2002-12-01,2003H2,4007,2,4,3.4,,,,legacy cpi sheet,migrated
+200304,2003-04-01,2003H1,4006,2,0,4.0,,,,legacy cpi sheet,migrated
+200304,2003-04-01,2003H2,4007,2,2,3.8,,,,legacy cpi sheet,migrated
+200307,2003-07-01,2003H2,4007,1,1,3.2,,,,legacy cpi sheet,migrated
+200312,2003-12-01,2003H2,4007,2,0,3.2,,,,legacy cpi sheet,migrated
+200312,2003-12-01,2004H1,4008,2,2,2.8,,,,legacy cpi sheet,migrated
+200312,2003-12-01,2004H2,4009,2,4,3.0,,,,legacy cpi sheet,migrated
+200407,2004-07-01,2004H2,4009,1,1,3.9,,,,legacy cpi sheet,migrated
+200412,2004-12-01,2004H2,4009,2,0,3.9,,,,legacy cpi sheet,migrated
+200412,2004-12-01,2005H1,4010,2,2,3.2,,,,legacy cpi sheet,migrated
+200412,2004-12-01,2005H2,4011,2,4,2.8,,,,legacy cpi sheet,migrated
+200507,2005-07-01,2005H2,4011,1,1,2.8,,,,legacy cpi sheet,migrated
+200512,2005-12-01,2005H2,4011,2,0,2.4,,,,legacy cpi sheet,migrated
+200512,2005-12-01,2006H1,4012,2,2,2.6,,,,legacy cpi sheet,migrated
+200512,2005-12-01,2006H2,4013,2,4,3.4,,,,legacy cpi sheet,migrated
+200607,2006-07-01,2006H2,4013,1,1,2.8,,,,legacy cpi sheet,migrated
+200612,2006-12-01,2006H2,4013,2,0,2.4,,,,legacy cpi sheet,migrated
+200612,2006-12-01,2007H1,4014,2,2,2.6,,,,legacy cpi sheet,migrated
+200612,2006-12-01,2007H2,4015,2,4,2.6,,,,legacy cpi sheet,migrated
+200707,2007-07-01,2007H2,4015,1,1,2.6,,,,legacy cpi sheet,migrated
+200712,2007-12-01,2007H2,4015,2,0,2.8,,,,legacy cpi sheet,migrated
+200712,2007-12-01,2008H1,4016,2,2,3.5,,,,legacy cpi sheet,migrated
+200712,2007-12-01,2008H2,4017,2,4,3.1,,,,legacy cpi sheet,migrated
+200807,2008-07-01,2008H2,4017,1,1,5.2,,,,legacy cpi sheet,migrated
+200812,2008-12-01,2008H2,4017,2,0,5.0,,,,legacy cpi sheet,migrated
+200812,2008-12-01,2009H1,4018,2,2,3.5,,,,legacy cpi sheet,migrated
+200812,2008-12-01,2009H2,4019,2,4,2.5,,,,legacy cpi sheet,migrated
+200904,2009-04-01,2009H1,4018,2,0,3.3,,,,legacy cpi sheet,migrated
+200904,2009-04-01,2009H2,4019,2,2,2.2,,,,legacy cpi sheet,migrated
+200907,2009-07-01,2009H2,4019,1,1,2.5,,,,legacy cpi sheet,migrated
+200912,2009-12-01,2009H2,4019,2,0,2.2,,,,legacy cpi sheet,migrated
+200912,2009-12-01,2010H1,4020,2,2,2.7,,,,legacy cpi sheet,migrated
+200912,2009-12-01,2010H2,4021,2,4,2.9,,,,legacy cpi sheet,migrated
+201004,2010-04-01,2010H1,4020,2,0,2.5,,,,legacy cpi sheet,migrated
+201004,2010-04-01,2010H2,4021,2,2,2.7,,,,legacy cpi sheet,migrated
+201007,2010-07-01,2010H2,4021,1,1,3.0,,,,legacy cpi sheet,migrated
+201007,2010-07-01,2011H1,4022,1,3,3.5,,,,legacy cpi sheet,migrated
+201007,2010-07-01,2011H2,4023,1,5,3.3,,,,legacy cpi sheet,migrated
+201012,2010-12-01,2010H2,4021,2,0,3.2,,,,legacy cpi sheet,migrated
+201012,2010-12-01,2011H1,4022,2,2,3.7,,,,legacy cpi sheet,migrated
+201012,2010-12-01,2011H2,4023,2,4,3.3,,,,legacy cpi sheet,migrated
+201104,2011-04-01,2011H1,4022,2,0,4.3,,,,legacy cpi sheet,migrated
+201104,2011-04-01,2011H2,4023,2,2,3.6,,,,legacy cpi sheet,migrated
+201107,2011-07-01,2011H2,4023,1,1,3.8,,,,legacy cpi sheet,migrated
+201107,2011-07-01,2012H1,4024,1,3,3.3,,,,legacy cpi sheet,migrated
+201107,2011-07-01,2012H2,4025,1,5,3.6,,,,legacy cpi sheet,migrated
+201112,2011-12-01,2011H2,4023,2,0,4.1,,,,legacy cpi sheet,migrated
+201112,2011-12-01,2012H1,4024,2,2,3.5,,,,legacy cpi sheet,migrated
+201112,2011-12-01,2012H2,4025,2,4,3.1,,,,legacy cpi sheet,migrated
+201204,2012-04-01,2012H1,4024,2,0,3.1,,,,legacy cpi sheet,migrated
+201204,2012-04-01,2012H2,4025,2,2,3.2,,,,legacy cpi sheet,migrated
+201207,2012-07-01,2012H2,4025,1,1,2.6,,,,legacy cpi sheet,migrated
+201207,2012-07-01,2013H1,4026,1,3,2.8,,,,legacy cpi sheet,migrated
+201207,2012-07-01,2013H2,4027,1,5,3.0,,,,legacy cpi sheet,migrated
+201210,2012-10-01,2012H2,4025,2,0,1.9,,,,legacy cpi sheet,migrated
+201210,2012-10-01,2013H1,4026,2,2,2.5,,,,legacy cpi sheet,migrated
+201210,2012-10-01,2013H2,4027,2,4,2.9,,,,legacy cpi sheet,migrated
+201301,2013-01-01,2013H1,4026,1,1,2.1,,,,legacy cpi sheet,migrated
+201301,2013-01-01,2013H2,4027,1,3,2.9,,,,legacy cpi sheet,migrated
+201304,2013-04-01,2013H1,4026,2,0,1.6,,,,legacy cpi sheet,migrated
+201304,2013-04-01,2013H2,4027,2,2,2.8,,,,legacy cpi sheet,migrated
+201307,2013-07-01,2013H2,4027,1,1,2.1,,,,legacy cpi sheet,migrated
+201307,2013-07-01,2014H1,4028,1,3,2.8,,,,legacy cpi sheet,migrated
+201307,2013-07-01,2014H2,4029,1,5,2.9,,,,legacy cpi sheet,migrated
+201310,2013-10-01,2013H2,4027,2,0,1.2,,,,legacy cpi sheet,migrated
+201310,2013-10-01,2014H1,4028,2,2,2.0,,,,legacy cpi sheet,migrated
+201310,2013-10-01,2014H2,4029,2,4,2.9,,,,legacy cpi sheet,migrated
+201401,2014-01-01,2014H1,4028,1,1,1.7,,,,legacy cpi sheet,migrated
+201401,2014-01-01,2014H2,4029,1,3,2.8,,,,legacy cpi sheet,migrated
+201404,2014-04-01,2014H1,4028,2,0,1.5,,,,legacy cpi sheet,migrated
+201404,2014-04-01,2014H2,4029,2,2,2.7,,,,legacy cpi sheet,migrated
+201407,2014-07-01,2014H2,4029,1,1,2.3,,,,legacy cpi sheet,migrated
+201407,2014-07-01,2015H1,4030,1,3,2.8,,,,legacy cpi sheet,migrated
+201407,2014-07-01,2015H2,4031,1,5,2.6,,,,legacy cpi sheet,migrated
+201410,2014-10-01,2014H2,4029,2,0,1.4,,,,legacy cpi sheet,migrated
+201410,2014-10-01,2015H1,4030,2,2,2.0,,,,legacy cpi sheet,migrated
+201410,2014-10-01,2015H2,4031,2,4,2.7,,,,legacy cpi sheet,migrated
+201501,2015-01-01,2015H1,4030,1,1,1.2,,,,legacy cpi sheet,migrated
+201501,2015-01-01,2015H2,4031,1,3,2.5,,,,legacy cpi sheet,migrated
+201504,2015-04-01,2015H1,4030,2,0,0.5,,,,legacy cpi sheet,migrated
+201504,2015-04-01,2015H2,4031,2,2,1.3,,,,legacy cpi sheet,migrated
+201507,2015-07-01,2015H1,4030,2,0,0.5,,,,legacy cpi sheet,migrated
+201507,2015-07-01,2015H2,4031,1,1,1.2,,,,legacy cpi sheet,migrated
+201507,2015-07-01,2016H1,4032,1,3,1.9,,,,legacy cpi sheet,migrated
+201507,2015-07-01,2016H2,4033,1,5,1.8,,,,legacy cpi sheet,migrated
+201510,2015-10-01,2015H2,4031,2,0,0.9,,,,legacy cpi sheet,migrated
+201510,2015-10-01,2016H1,4032,2,2,1.6,,,,legacy cpi sheet,migrated
+201510,2015-10-01,2016H2,4033,2,4,1.8,,,,legacy cpi sheet,migrated
+201601,2016-01-01,2016H1,4032,1,1,1.2,,,,legacy cpi sheet,migrated
+201601,2016-01-01,2016H2,4033,1,3,1.5,,,,legacy cpi sheet,migrated
+201604,2016-04-01,2016H1,4032,2,0,1.0,,,,legacy cpi sheet,migrated
+201604,2016-04-01,2016H2,4033,2,2,1.4,,,,legacy cpi sheet,migrated
+201607,2016-07-01,2016H2,4033,1,1,1.3,,,,legacy cpi sheet,migrated
+201607,2016-07-01,2017H1,4034,1,3,2.0,,,,legacy cpi sheet,migrated
+201607,2016-07-01,2017H2,4035,1,5,1.9,,,,legacy cpi sheet,migrated
+201610,2016-10-01,2016H2,4033,2,0,1.1,,,,legacy cpi sheet,migrated
+201610,2016-10-01,2017H1,4034,2,2,1.9,,,,legacy cpi sheet,migrated
+201610,2016-10-01,2017H2,4035,2,4,1.9,,,,legacy cpi sheet,migrated
+201701,2017-01-01,2017H1,4034,1,1,1.8,,,,legacy cpi sheet,migrated
+201701,2017-01-01,2017H2,4035,1,3,1.7,,,,legacy cpi sheet,migrated
+201704,2017-04-01,2017H1,4034,2,0,2.0,,,,legacy cpi sheet,migrated
+201704,2017-04-01,2017H2,4035,2,2,1.8,,,,legacy cpi sheet,migrated
+201707,2017-07-01,2017H2,4035,1,1,1.8,,,,legacy cpi sheet,migrated
+201707,2017-07-01,2018H1,4036,1,3,1.8,,,,legacy cpi sheet,migrated
+201707,2017-07-01,2018H2,4037,1,5,2.0,,,,legacy cpi sheet,migrated
+201710,2017-10-01,2017H2,4035,2,0,2.0,,,,legacy cpi sheet,migrated
+201710,2017-10-01,2018H1,4036,2,2,1.7,,,,legacy cpi sheet,migrated
+201710,2017-10-01,2018H2,4037,2,4,1.9,,,,legacy cpi sheet,migrated
+201801,2018-01-01,2018H1,4036,1,1,1.5,,,,legacy cpi sheet,migrated
+201801,2018-01-01,2018H2,4037,1,3,1.8,,,,legacy cpi sheet,migrated
+201804,2018-04-01,2018H1,4036,2,0,1.4,,,,legacy cpi sheet,migrated
+201804,2018-04-01,2018H2,4037,2,2,1.7,,,,legacy cpi sheet,migrated
+201807,2018-07-01,2018H2,4037,1,1,1.8,,,,legacy cpi sheet,migrated
+201807,2018-07-01,2019H1,4038,1,3,2.0,,,,legacy cpi sheet,migrated
+201807,2018-07-01,2019H2,4039,1,5,1.8,,,,legacy cpi sheet,migrated
+201810,2018-10-01,2018H2,4037,2,0,1.7,,,,legacy cpi sheet,migrated
+201810,2018-10-01,2019H1,4038,2,2,1.7,,,,legacy cpi sheet,migrated
+201810,2018-10-01,2019H2,4039,2,4,1.6,,,,legacy cpi sheet,migrated
+201901,2019-01-01,2019H1,4038,1,1,1.2,,,,legacy cpi sheet,migrated
+201901,2019-01-01,2019H2,4039,1,3,1.5,,,,legacy cpi sheet,migrated
+201904,2019-04-01,2019H1,4038,2,0,0.7,,,,legacy cpi sheet,migrated
+201904,2019-04-01,2019H2,4039,2,2,1.4,,,,legacy cpi sheet,migrated
+201907,2019-07-01,2019H2,4039,1,1,0.7,,,,legacy cpi sheet,migrated
+201907,2019-07-01,2020H1,4040,1,3,1.4,,,,legacy cpi sheet,migrated
+201907,2019-07-01,2020H2,4041,1,5,1.2,,,,legacy cpi sheet,migrated
+201911,2019-11-01,2019H2,4039,2,0,0.2,,,,legacy cpi sheet,migrated
+201911,2019-11-01,2020H1,4040,2,2,1.1,,,,legacy cpi sheet,migrated
+201911,2019-11-01,2020H2,4041,2,4,0.9,,,,legacy cpi sheet,migrated
+202002,2020-02-01,2020H1,4040,1,1,1.0,,,,legacy cpi sheet,migrated
+202002,2020-02-01,2020H2,4041,1,3,0.9,,,,legacy cpi sheet,migrated
+202005,2020-05-01,2020H1,4040,2,0,0.5,,,,legacy cpi sheet,migrated
+202005,2020-05-01,2020H2,4041,2,2,0.0,,,,legacy cpi sheet,migrated
+202005,2020-05-01,2021H1,4042,2,4,0.8,,,,legacy cpi sheet,migrated
+202005,2020-05-01,2021H2,4043,2,6,1.5,,,,legacy cpi sheet,migrated
+202008,2020-08-01,2020H2,4041,1,1,0.3,,,,legacy cpi sheet,migrated
+202008,2020-08-01,2021H1,4042,1,3,0.7,,,,legacy cpi sheet,migrated
+202008,2020-08-01,2021H2,4043,1,5,1.3,,,,legacy cpi sheet,migrated
+202011,2020-11-01,2020H2,4041,2,0,0.5,,,,legacy cpi sheet,migrated
+202011,2020-11-01,2021H1,4042,2,2,0.7,,,,legacy cpi sheet,migrated
+202011,2020-11-01,2021H2,4043,2,4,1.2,,,,legacy cpi sheet,migrated
+202102,2021-02-01,2021H1,4042,1,1,1.2,,,,legacy cpi sheet,migrated
+202102,2021-02-01,2021H2,4043,1,3,1.4,,,,legacy cpi sheet,migrated
+202105,2021-05-01,2021H1,4042,2,0,1.7,,,,legacy cpi sheet,migrated
+202105,2021-05-01,2021H2,4043,2,2,2.0,,,,legacy cpi sheet,migrated
+202105,2021-05-01,2022H1,4044,2,4,1.3,,,,legacy cpi sheet,migrated
+202105,2021-05-01,2022H2,4045,2,6,1.4,,,,legacy cpi sheet,migrated
+202108,2021-08-01,2021H2,4043,1,1,2.4,,,,legacy cpi sheet,migrated
+202108,2021-08-01,2022H1,4044,1,3,1.7,,,,legacy cpi sheet,migrated
+202108,2021-08-01,2022H2,4045,1,5,1.3,,,,legacy cpi sheet,migrated
+202111,2021-11-01,2021H2,4043,2,0,2.8,,,,legacy cpi sheet,migrated
+202111,2021-11-01,2022H1,4044,2,2,2.3,,,,legacy cpi sheet,migrated
+202111,2021-11-01,2022H2,4045,2,4,1.8,,,,legacy cpi sheet,migrated
+202202,2022-02-01,2022H1,4044,1,1,3.5,,,,legacy cpi sheet,migrated
+202202,2022-02-01,2022H2,4045,1,3,2.7,,,,legacy cpi sheet,migrated
+202205,2022-05-01,2022H1,4044,2,0,4.4,,,,legacy cpi sheet,migrated
+202205,2022-05-01,2022H2,4045,2,2,4.6,,,,legacy cpi sheet,migrated
+202205,2022-05-01,2023H1,4046,2,4,3.3,,,,legacy cpi sheet,migrated
+202205,2022-05-01,2023H2,4047,2,6,2.5,,,,legacy cpi sheet,migrated
+202208,2022-08-01,2022H2,4045,1,1,5.9,,,,legacy cpi sheet,migrated
+202208,2022-08-01,2023H1,4046,1,3,4.6,,,,legacy cpi sheet,migrated
+202208,2022-08-01,2023H2,4047,1,5,2.9,,,,legacy cpi sheet,migrated
+202211,2022-11-01,2022H2,4045,2,0,5.6,,,,legacy cpi sheet,migrated
+202211,2022-11-01,2023H1,4046,2,2,4.2,,,,legacy cpi sheet,migrated
+202211,2022-11-01,2023H2,4047,2,4,3.1,,,,legacy cpi sheet,migrated
+202302,2023-02-01,2023H1,4046,1,1,4.0,,,,legacy cpi sheet,migrated
+202302,2023-02-01,2023H2,4047,1,3,3.1,,,,legacy cpi sheet,migrated
+202305,2023-05-01,2023H1,4046,2,0,4.0,,,,legacy cpi sheet,migrated
+202305,2023-05-01,2023H2,4047,2,2,2.9,,,,legacy cpi sheet,migrated
+202305,2023-05-01,2024H1,4048,2,4,2.5,,,,legacy cpi sheet,migrated
+202305,2023-05-01,2024H2,4049,2,6,2.4,,,,legacy cpi sheet,migrated
+202308,2023-08-01,2023H2,4047,1,1,3.0,,,,legacy cpi sheet,migrated
+202308,2023-08-01,2024H1,4048,1,3,2.5,,,,legacy cpi sheet,migrated
+202308,2023-08-01,2024H2,4049,1,5,2.3,,,,legacy cpi sheet,migrated
+202311,2023-11-01,2023H2,4047,2,0,3.3,,,,legacy cpi sheet,migrated
+202311,2023-11-01,2024H1,4048,2,2,3.0,,,,legacy cpi sheet,migrated
+202311,2023-11-01,2024H2,4049,2,4,2.3,,,,legacy cpi sheet,migrated
+202402,2024-02-01,2024H1,4048,1,1,2.9,,,,legacy cpi sheet,migrated
+202402,2024-02-01,2024H2,4049,1,3,2.3,,,,legacy cpi sheet,migrated
+202405,2024-05-01,2024H1,4048,2,0,2.9,,,,legacy cpi sheet,migrated
+202405,2024-05-01,2024H2,4049,2,2,2.4,,,,legacy cpi sheet,migrated
+202405,2024-05-01,2025H1,4050,2,4,2.2,,,,legacy cpi sheet,migrated
+202405,2024-05-01,2025H2,4051,2,6,2.1,,,,legacy cpi sheet,migrated
+202408,2024-08-01,2024H2,4049,1,1,2.2,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201265&nttId=10086577,https://www.bok.or.kr/fileSrc/portal/dae9620f66ab4ebda53aa600248111f4/3/da96e0185d69456794a8f707eea4dad1.pdf,8,경제전망 요약표,pdf_checked
+202408,2024-08-01,2025H1,4050,1,3,2.2,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201265&nttId=10086577,https://www.bok.or.kr/fileSrc/portal/dae9620f66ab4ebda53aa600248111f4/3/da96e0185d69456794a8f707eea4dad1.pdf,8,경제전망 요약표,pdf_checked
+202408,2024-08-01,2025H2,4051,1,5,2.1,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201265&nttId=10086577,https://www.bok.or.kr/fileSrc/portal/dae9620f66ab4ebda53aa600248111f4/3/da96e0185d69456794a8f707eea4dad1.pdf,8,경제전망 요약표,pdf_checked
+202411,2024-11-01,2024H2,4049,2,0,1.8,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201265&nttId=10088280,https://www.bok.or.kr/fileSrc/portal/3836897ac8984427b3c1bf7ea2051839/2/1d85195c33e34ed5b7629a6b93200035.pdf,9,경제전망 요약표,pdf_checked
+202411,2024-11-01,2025H1,4050,2,2,1.9,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201265&nttId=10088280,https://www.bok.or.kr/fileSrc/portal/3836897ac8984427b3c1bf7ea2051839/2/1d85195c33e34ed5b7629a6b93200035.pdf,9,경제전망 요약표,pdf_checked
+202411,2024-11-01,2025H2,4051,2,4,2.0,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201265&nttId=10088280,https://www.bok.or.kr/fileSrc/portal/3836897ac8984427b3c1bf7ea2051839/2/1d85195c33e34ed5b7629a6b93200035.pdf,9,경제전망 요약표,pdf_checked
+202502,2025-02-01,2025H1,4050,1,1,2.0,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201265&nttId=10089958,https://www.bok.or.kr/fileSrc/portal/5e1e55ec8eef407d961ac11c50ad9a2c/2/5b246eadb4184f6a8fdacfb3caea0a9a.pdf,9,경제전망 요약표,pdf_checked
+202502,2025-02-01,2025H2,4051,1,3,1.9,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201265&nttId=10089958,https://www.bok.or.kr/fileSrc/portal/5e1e55ec8eef407d961ac11c50ad9a2c/2/5b246eadb4184f6a8fdacfb3caea0a9a.pdf,9,경제전망 요약표,pdf_checked
+202505,2025-05-01,2025H1,4050,2,0,2.1,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201265&nttId=10091649,https://www.bok.or.kr/fileSrc/portal/37cd316a646e48e698fc25f1e838c4a1/2/3c5486cc8771408197394d8ce3478902.pdf,11,경제전망 요약표,pdf_checked
+202505,2025-05-01,2025H2,4051,2,2,1.8,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201265&nttId=10091649,https://www.bok.or.kr/fileSrc/portal/37cd316a646e48e698fc25f1e838c4a1/2/3c5486cc8771408197394d8ce3478902.pdf,11,경제전망 요약표,pdf_checked
+202505,2025-05-01,2026H1,4052,2,4,1.7,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201265&nttId=10091649,https://www.bok.or.kr/fileSrc/portal/37cd316a646e48e698fc25f1e838c4a1/2/3c5486cc8771408197394d8ce3478902.pdf,11,경제전망 요약표,pdf_checked
+202505,2025-05-01,2026H2,4053,2,6,1.9,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=201265&nttId=10091649,https://www.bok.or.kr/fileSrc/portal/37cd316a646e48e698fc25f1e838c4a1/2/3c5486cc8771408197394d8ce3478902.pdf,11,경제전망 요약표,pdf_checked
+202508,2025-08-01,2025H2,4051,1,1,1.9,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=200690&nttId=10093258,https://www.bok.or.kr/fileSrc/portal/ae121c6cb76d4dfab2d64d6f3d16d640/2/f407f428cca8444e89b83e97d1cc80a7.pdf,10,경제전망 요약표,pdf_checked
+202508,2025-08-01,2026H1,4052,1,3,1.8,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=200690&nttId=10093258,https://www.bok.or.kr/fileSrc/portal/ae121c6cb76d4dfab2d64d6f3d16d640/2/f407f428cca8444e89b83e97d1cc80a7.pdf,10,경제전망 요약표,pdf_checked
+202508,2025-08-01,2026H2,4053,1,5,1.9,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=200690&nttId=10093258,https://www.bok.or.kr/fileSrc/portal/ae121c6cb76d4dfab2d64d6f3d16d640/2/f407f428cca8444e89b83e97d1cc80a7.pdf,10,경제전망 요약표,pdf_checked
+202511,2025-11-01,2025H2,4051,2,0,2.1,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=200690&nttId=10094816,https://www.bok.or.kr/fileSrc/portal/7c770a3bcaf240db8949a9f99a06b7ea/2/61517b6e17d248e785a2911dd404ebfb.pdf,10,경제전망 요약표,pdf_checked
+202511,2025-11-01,2026H1,4052,2,2,2.0,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=200690&nttId=10094816,https://www.bok.or.kr/fileSrc/portal/7c770a3bcaf240db8949a9f99a06b7ea/2/61517b6e17d248e785a2911dd404ebfb.pdf,10,경제전망 요약표,pdf_checked
+202511,2025-11-01,2026H2,4053,2,4,2.1,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=200690&nttId=10094816,https://www.bok.or.kr/fileSrc/portal/7c770a3bcaf240db8949a9f99a06b7ea/2/61517b6e17d248e785a2911dd404ebfb.pdf,10,경제전망 요약표,pdf_checked
+202602,2026-02-01,2026H1,4052,1,1,2.1,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=200690&nttId=10096684,https://www.bok.or.kr/fileSrc/portal/abee0d98aefe40b8abadc5744ec5d613/1/8e9cda349b1049f8be89054aa1d21d18.pdf,14,경제전망 요약표,pdf_checked
+202602,2026-02-01,2026H2,4053,1,3,2.2,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=200690&nttId=10096684,https://www.bok.or.kr/fileSrc/portal/abee0d98aefe40b8abadc5744ec5d613/1/8e9cda349b1049f8be89054aa1d21d18.pdf,14,경제전망 요약표,pdf_checked
+202605,2026-05-01,2026H1,4052,2,0,2.5,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=200690&nttId=10098210,https://www.bok.or.kr/fileSrc/portal/da3bcbffd68a4409ae97cdc11363ba37/2/0baba06bdcb742788e7ff3ccac5d64db.pdf,13,경제전망 요약표,pdf_checked
+202605,2026-05-01,2026H2,4053,2,2,3.0,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=200690&nttId=10098210,https://www.bok.or.kr/fileSrc/portal/da3bcbffd68a4409ae97cdc11363ba37/2/0baba06bdcb742788e7ff3ccac5d64db.pdf,13,경제전망 요약표,pdf_checked
+202605,2026-05-01,2027H1,4054,2,4,2.4,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=200690&nttId=10098210,https://www.bok.or.kr/fileSrc/portal/da3bcbffd68a4409ae97cdc11363ba37/2/0baba06bdcb742788e7ff3ccac5d64db.pdf,13,경제전망 요약표,pdf_checked
+202605,2026-05-01,2027H2,4055,2,6,2.1,https://www.bok.or.kr/portal/bbs/B0000502/view.do?menuNo=200690&nttId=10098210,https://www.bok.or.kr/fileSrc/portal/da3bcbffd68a4409ae97cdc11363ba37/2/0baba06bdcb742788e7ff3ccac5d64db.pdf,13,경제전망 요약표,pdf_checked

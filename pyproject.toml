@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bok-inflation-monitor"
+version = "0.1.0"
+description = "Reproducible Bank of Korea inflation forecast corrections and static-site data pipeline"
+requires-python = ">=3.10"
+dependencies = [
+  "beautifulsoup4>=4.12",
+  "numpy>=2.0",
+  "openpyxl>=3.1",
+  "pandas>=2.2,<3",
+  "pdfplumber>=0.11",
+  "requests>=2.32",
+  "scipy>=1.14",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3"]
+
+[project.scripts]
+bok-forecast = "bok_forecast.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "pipeline"}
+
+[tool.setuptools.packages.find]
+where = ["pipeline"]
+
+[tool.pytest.ini_options]
+pythonpath = ["pipeline"]
+testpaths = ["tests"]
+

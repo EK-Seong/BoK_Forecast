@@ -1,0 +1,44 @@
+---
+import { copy, type Language, type Section } from "../content";
+import "../styles/global.css";
+
+interface Props { lang: Language; section: Section; title: string; description: string }
+const { lang, section, title, description } = Astro.props;
+const t = copy[lang] as any;
+const other = lang === "ko" ? "en" : "ko";
+const path = section === "home" ? `/${other}/` : `/${other}/${section}/`;
+const base = import.meta.env.BASE_URL;
+const localizedPath = `${base}${path.replace(/^\//, "")}`;
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#071c2c" />
+    <title>{title} · {t.shortName}</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{t.skip}</a>
+    <header class="site-header">
+      <a class="brand" href={`${base}${lang}/`} aria-label={t.siteName}>
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span><b>{t.shortName}</b><small>{t.siteName}</small></span>
+      </a>
+      <nav aria-label="Primary navigation">
+        {Object.entries(t.nav).map(([key, label]) => (
+          <a class={key === section ? "active" : ""} aria-current={key === section ? "page" : undefined}
+             href={key === "home" ? `${base}${lang}/` : `${base}${lang}/${key}/`}>{label}</a>
+        ))}
+      </nav>
+      <a class="language" href={localizedPath} hreflang={other}>{t.language}</a>
+    </header>
+    <main id="main"><slot /></main>
+    <footer>
+      <div><b>{t.shortName}</b><span>{t.footer}</span></div>
+      <p>{t.notice}</p>
+      <a href="https://github.com/EK-Seong/BoK_Forecast">GitHub ↗</a>
+    </footer>
+  </body>
+</html>

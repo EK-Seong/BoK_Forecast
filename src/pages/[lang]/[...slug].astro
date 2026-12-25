@@ -1,0 +1,26 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import DataView from "../../components/DataView.astro";
+import { copy, pageCopy, sections, type Language } from "../../content";
+
+export function getStaticPaths() {
+  return (["ko", "en"] as Language[]).flatMap((lang) => sections.map((section) => ({
+    params: { lang, slug: section === "home" ? undefined : section },
+    props: { lang, section },
+  })));
+}
+
+const { lang, section } = Astro.props;
+const [heading, intro] = pageCopy[lang][section];
+const t = copy[lang] as any;
+---
+<Layout lang={lang} section={section} title={heading} description={intro}>
+  <section class:list={["hero", `hero-${section}`]}>
+    <div class="hero-kicker"><span>{t.badge}</span><i></i><span>{section === "home" ? "REAL-TIME VINTAGE" : section.toUpperCase()}</span></div>
+    <h1>{heading}</h1>
+    <p>{intro}</p>
+    {section === "home" && <div class="hero-actions"><a class="button" href={`${import.meta.env.BASE_URL}${lang}/forecasts/`}>{lang === "ko" ? "전망 탐색하기" : "Explore forecasts"} →</a><a class="text-link" href={`${import.meta.env.BASE_URL}${lang}/method/`}>{lang === "ko" ? "보정 방법 보기" : "Read the method"}</a></div>}
+  </section>
+  <DataView lang={lang} section={section} />
+  <div class="disclaimer"><span>!</span><p><b>{t.notice}</b> {lang === "ko" ? "논문 방법론의 독립적 구현이며 투자·정책 조언을 제공하지 않습니다." : "This is an independent implementation of the paper and does not provide investment or policy advice."}</p></div>
+</Layout>
