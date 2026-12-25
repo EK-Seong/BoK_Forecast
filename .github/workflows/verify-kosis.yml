@@ -37,32 +37,21 @@ jobs:
           if not key:
               raise SystemExit("CPI_CHECK secret unavailable")
           print("CPI_CHECK secret configured", flush=True)
-          import requests, re
-          def query(endpoint, **kwargs):
-              try:
-                  r = requests.get("https://kosis.kr/openapi/"+endpoint,params=dict(apiKey=key,method="getList",format="json",jsonVD="Y",**kwargs),allow_redirects=False,timeout=(12,55))
-                  result=r.json()
-              except Exception as exc:
-                  print("CPI_DIAG request_failed="+type(exc).__name__)
-                  return []
-              if not isinstance(result,list):
-                  err=str(result.get("err",""))
-                  if err.isdigit(): print("CPI_DIAG code="+err)
-                  return []
-              return result
-          def safe(s):
-              return re.sub(r'[^A-Za-z0-9가-힣_ .(),=＝년%/·-]','',str(s))[:84]
-          tid="DT_1M25003"
-          sample=query("Param/statisticsParameterData.do",orgId="101",tblId=tid,itmId="ALL",objL1="ALL",prdSe="M",newEstPrdCnt=1)
-          if sample:
-              national=[s for s in sample if s.get("C1_NM")=="전국"]
-              print("CPI_DIAG national_rows=%d" % len(national))
-              for s in (national or sample)[:4]:
-                  print("CPI_ITEM",tid,*[safe(s.get(f,"")) for f in ("PRD_DE","ITM_ID","ITM_NM","C1","C1_NM","C2","C2_NM","UNIT_NM","DT")])
-              if len(national)==1:
-                  s=national[0]
-                  rows=query("Param/statisticsParameterData.do",orgId='101',tblId=tid,itmId=s['ITM_ID'],objL1=s['C1'],prdSe='M',startPrdDe='202301',endPrdDe='202612')
-                  for item in sorted(rows,key=lambda r:r["PRD_DE"]):
-                      if item.get("C1_NM")=="전국" and item.get("ITM_ID")==s["ITM_ID"]:
-                          print("CPI_ITEM",tid,safe(item["PRD_DE"]),safe(item["DT"]))
+          monthly = fetch_monthly_cpi(key, "202301", pd.Timestamp.now(tz="Asia/Seoul").strftime("%Y%m"))
+          months = monthly.observation_month
+          assert months.tolist() == pd.period_range(months.min(), months.max(), freq="M").strftime("%Y%m").tolist()
+          print(f"CPI_CHECK months={len(months)} from={months.min()} through={months.max()} base={monthly.base_year.iloc[-1]} last_index={monthly.cpi_index.iloc[-1]:.2f}")
+          for row in monthly.itertuples():
+              print(f"CPI_MONTH {row.observation_month} {row.cpi_index:.3f} {row.base_year}")
+          updated = upsert_vintages(Path("data/cpi_vintages.csv"), monthly)
+          before = Path("data/cpi_vintages.csv").read_bytes()
+          upsert_vintages(Path("data/cpi_vintages.csv"), monthly)
+          assert Path("data/cpi_vintages.csv").read_bytes() == before
+          for row in halfyear_actuals(updated).itertuples():
+              if row.target_period >= "2025H1":
+                  print(f"CPI_HALF {row.target_period} {row.actual:.6f}")
           PY
+      - name: Rebuild and test in temporary runner only
+        run: |
+          python -m bok_forecast build --root .
+          pytest -q
